@@ -1,0 +1,150 @@
+// 돈의 흐름 계산: 매달 계좌별 "넣은 돈"과 "잔액"만으로
+//   꺼내 쓴 돈 = 넣은 돈 − 잔액 변화 (저축 통장)
+//   투자 손익 = 잔액 변화 − 넣은 돈 (주식·연금. 투자 계좌에서는 꺼내 쓰지 않는다)
+// 쓸 수 있는 돈(현금·주식)과 묶인 돈(연금·주택)을 나눠 본다.
+
+export const GROUPS = {
+  liquid: { name: '쓸 수 있는 돈', cats: ['save', 'stock'] },
+  locked: { name: '묶인 돈', cats: ['pension', 'house'] },
+};
+export const CAT_NAME = { save: '현금', stock: '주식', pension: '연금', house: '주택', loan: '대출' };
+export const CAT_COLOR = { save: '#3D7A5A', stock: '#D4601A', pension: '#7A5C3D', house: '#A08A5C', loan: '#8C8070' };
+// 원래 쓰려고 모으는 통장: 여기서 꺼낸 돈은 '계획된 지출'
+export const PLANNED_SPEND = ['여행 통장'];
+
+export const groupOf = (cat) => (GROUPS.liquid.cats.includes(cat) ? 'liquid' : cat === 'loan' ? 'loan' : 'locked');
+export const ym = (year, month) => year * 12 + month - 1;
+export const fromYm = (k) => ({ year: Math.floor(k / 12), month: (k % 12) + 1 });
+const accKey = (e) => `${e.cat}|${e.sub}|${e.who}`;
+
+// 월별 · 계좌별로 묶는다. 한 달에 같은 계좌 행이 여러 개(정기 + 스팟)면 납입은 더하고 잔액은 정기 행 기준
+export function indexMonths(entries) {
+  const months = new Map();
+  for (const e of entries) {
+    const k = ym(e.year, e.month);
+    if (!months.has(k)) months.set(k, new Map());
+    const accs = months.get(k);
+    const key = accKey(e);
+    const a = accs.get(key) || { key, cat: e.cat, sub: e.sub, who: e.who, dep: 0, depRegular: 0, out: 0, bal: null, balSpot: null, principal: 0, realized: 0, descs: [] };
+    if (e.m > 0) { a.dep += e.m; if (!e.spot) a.depRegular += e.m; }
+    if (e.m < 0) a.out += -e.m;
+    if (e.spot) { if (e.bal) a.balSpot = e.bal; } else a.bal = e.bal;
+    if (e.principal) a.principal = e.principal;
+    a.realized += e.realized || 0;
+    if (e.desc) a.descs.push(e.desc);
+    accs.set(key, a);
+  }
+  for (const accs of months.values()) for (const a of accs.values()) if (a.bal == null) a.bal = a.balSpot ?? 0;
+  return months;
+}
+
+// 한 달의 흐름. prev 가 없으면(첫 달) 잔액 변화를 몰라서 넣은 돈만 센다
+export function monthFlow(months, k) {
+  const cur = months.get(k) || new Map();
+  const prev = months.get(k - 1);
+  const accounts = [];
+  const missing = [];
+  for (const [key, p] of prev || []) if (!cur.has(key) && p.bal) missing.push(p);
+  for (const a of cur.values()) {
+    const p = prev?.get(a.key);
+    const known = !!p;
+    const delta = known ? a.bal - p.bal : null;
+    const row = { ...a, group: groupOf(a.cat), prevBal: p?.bal ?? null, delta, saved: 0, spent: 0, gain: 0, repaid: 0, known };
+    if (a.cat === 'loan') {
+      row.repaid = known ? p.bal - a.bal : 0;
+    } else if (!known) {
+      row.saved = a.dep - a.out;
+      row.spent = a.out;
+    } else if (a.cat === 'save') {
+      // 저축 통장: 잔액이 넣은 만큼 안 늘었으면 그만큼 꺼내 쓴 것. 더 늘었으면(이자·추가 입금) 모은 돈
+      row.spent = Math.max(0, a.dep - delta);
+      row.saved = delta;
+    } else if (a.cat === 'house') {
+      row.saved = delta;
+    } else {
+      // 주식·연금: 넣은 돈은 모은 돈, 나머지 변화는 손익. 시트에 출금(음수 납입)을 적었으면 쓴 돈
+      row.spent = a.out;
+      row.saved = a.dep - a.out;
+      row.gain = delta - row.saved;
+    }
+    row.planned = PLANNED_SPEND.includes(a.sub);
+    accounts.push(row);
+  }
+  const assets = accounts.filter((a) => a.cat !== 'loan');
+  const sum = (list, f) => list.reduce((s, a) => s + (f(a) || 0), 0);
+  const by = (g) => assets.filter((a) => a.group === g);
+  const bal = (list) => sum(list, (a) => a.bal);
+  const loan = accounts.filter((a) => a.cat === 'loan');
+  return {
+    k,
+    ...fromYm(k),
+    hasPrev: !!prev,
+    accounts,
+    missing,
+    deposit: sum(assets, (a) => a.dep),
+    goalDeposit: sum(assets, (a) => a.depRegular),
+    spent: sum(assets, (a) => a.spent),
+    spentPlanned: sum(assets.filter((a) => a.planned), (a) => a.spent),
+    saved: sum(assets, (a) => a.saved),
+    gain: sum(assets, (a) => a.gain),
+    liquid: { saved: sum(by('liquid'), (a) => a.saved), bal: bal(by('liquid')) },
+    locked: { saved: sum(by('locked'), (a) => a.saved), bal: bal(by('locked')) },
+    netWorth: bal(assets),
+    netChange: prev ? sum(assets, (a) => a.delta ?? a.saved) : null,
+    loanBal: loan.length ? bal(loan) : null,
+    loanRepaid: sum(loan, (a) => a.repaid),
+  };
+}
+
+export function allMonths(months) {
+  return [...months.keys()].sort((a, b) => a - b);
+}
+
+// 한 해 합계. 1월은 작년 12월과 비교해서 계산된다
+export function yearFlow(months, year) {
+  const list = allMonths(months).filter((k) => fromYm(k).year === year).map((k) => monthFlow(months, k));
+  const sum = (f) => list.reduce((s, m) => s + f(m), 0);
+  return {
+    year,
+    months: list,
+    deposit: sum((m) => m.deposit),
+    goalDeposit: sum((m) => m.goalDeposit),
+    spent: sum((m) => m.spent),
+    spentPlanned: sum((m) => m.spentPlanned),
+    saved: sum((m) => m.saved),
+    gain: sum((m) => m.gain),
+    liquidSaved: sum((m) => m.liquid.saved),
+    lockedSaved: sum((m) => m.locked.saved),
+    loanRepaid: sum((m) => m.loanRepaid),
+  };
+}
+
+// 꺼내 쓴 돈의 사유: 직접 남긴 메모 > 시트 스팟 설명
+export const reasonKey = (sub) => `out:${sub}`;
+export const ISSUE_KEY = 'issue';
+export function reasonOf(memos, flow, acc) {
+  return memos[`${flow.year}-${flow.month}|${reasonKey(acc.sub)}`] || acc.descs.join(', ') || '';
+}
+export function issueOf(memos, flow) {
+  return memos[`${flow.year}-${flow.month}|${ISSUE_KEY}`] || '';
+}
+
+const EMOJI = [
+  [/병원|치과|약|수술|건강|검진/, '🏥'], [/여행|항공|호텔|숙소|휴가/, '✈️'], [/결혼|축의|조의|경조|장례|부조/, '💐'],
+  [/이사|집|인테리어|관리비|수리/, '🏠'], [/차|자동차|주유|보험/, '🚗'], [/선물|생일|기념/, '🎁'], [/세금|세무|연말정산|재산세/, '🧾'],
+  [/가전|가구|전자|폰|노트북/, '🛋️'], [/학원|교육|강의|책/, '📚'], [/명절|부모|용돈/, '🧧'],
+];
+export function emojiFor(text) {
+  for (const [re, e] of EMOJI) if (re.test(text || '')) return e;
+  return '💸';
+}
+
+// 그 달을 한 줄로 설명하는 이슈: 직접 쓴 한 줄 > 가장 큰 예상 밖 지출 > 가장 큰 지출
+export function headline(memos, flow) {
+  const issue = issueOf(memos, flow);
+  if (issue) return { emoji: emojiFor(issue), text: issue };
+  const outs = flow.accounts.filter((a) => a.spent > 0).sort((a, b) => (a.planned - b.planned) || (b.spent - a.spent));
+  if (!outs.length) return null;
+  const r = reasonOf(memos, flow, outs[0]);
+  return { emoji: r ? emojiFor(r) : outs[0].planned ? '✈️' : '💸', text: r || `${outs[0].sub}에서 꺼냄`, amount: outs[0].spent };
+}

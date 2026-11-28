@@ -1,0 +1,114 @@
+// 구글 시트(기존 곳간 Apps Script 웹 앱)에서 읽고, 행을 앱에서 쓰는 모양으로 바꾼다.
+// 시트 구조는 기존 곳간 그대로: House(월별 계좌 기록), Memos, LoanRates, Settings 탭
+
+const CAT_REV = { 주식: 'stock', 저축: 'save', 연금: 'pension', 주택납입: 'house', 잔여대출: 'loan' };
+const num = (v) => {
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+const int = (v) => parseInt(String(v ?? '').replace(/[^0-9]/g, ''), 10) || 0;
+const str = (v) => String(v ?? '').trim();
+
+// House 탭 한 행 → 기록 1건. 총계 행·빈 행은 버린다
+export function parseHouse(rows) {
+  return (rows || [])
+    .filter((r) => r['연도'] && r['월'] && !String(r['연도']).includes('총계') && !String(r['월']).includes('총계'))
+    .map((r) => {
+      const catRaw = str(r['항목']);
+      const principal = num(r['원금누계']);
+      return {
+        year: int(r['연도']),
+        month: int(r['월']),
+        cat: CAT_REV[catRaw.replace(/\s/g, '')] || 'save',
+        catName: catRaw,
+        sub: str(r['세부']),
+        who: str(r['주체']) || 'with',
+        m: Math.round(num(r['납입'])),
+        bal: num(r['평가금액']) || principal,
+        principal,
+        realized: num(r['실현수익']),
+        spot: str(r['구분']) === '스팟성',
+        desc: str(r['스팟 설명']),
+      };
+    })
+    .filter((e) => e.year && e.month >= 1 && e.month <= 12 && e.sub);
+}
+
+// Memos 탭: 같은 (연, 월, 항목)이 여러 줄이면 아래 줄(나중 것)이 이긴다. 빈 메모는 지운 것
+export function parseMemos(rows) {
+  const out = {};
+  for (const r of rows || []) {
+    const year = int(r['연도']);
+    const month = int(r['월']);
+    const key = str(r['항목']);
+    if (!year || !month || !key) continue;
+    out[`${year}-${month}|${key}`] = str(r['메모']);
+  }
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k];
+  return out;
+}
+
+export function parseSettings(rows) {
+  const out = {};
+  for (const r of rows || []) {
+    const k = str(r['키']);
+    if (k) out[k] = r['값'];
+  }
+  const n = (k) => (out[k] === undefined || out[k] === '' ? null : num(out[k]));
+  return {
+    monthGoal: n('monthGoal'),
+    yearGoal: n('yearGoal'),
+    totalLoan: n('totalLoan'),
+    buyPrice: n('buyPrice'),
+    loanStart: out.loanStart ? str(out.loanStart).slice(0, 7) : null,
+    loanEnd: out.loanEnd ? str(out.loanEnd).slice(0, 7) : null,
+    monthlyPrincipal: n('monthlyPrincipal'),
+    monthlyTotal: n('monthlyTotal'),
+    bank: out.bank ? str(out.bank) : '',
+    emergencyGoal: n('emergencyGoal'),
+  };
+}
+
+export function parseLoanRates(rows) {
+  return (rows || []).filter((r) => r['시작월']).map((r) => ({
+    start: str(r['시작월']).slice(0, 7),
+    end: r['종료월'] ? str(r['종료월']).slice(0, 7) : null,
+    rate: num(r['금리']),
+  }));
+}
+
+async function readTab(url, sheet) {
+  const res = await fetch(`${url}?action=read&sheet=${encodeURIComponent(sheet)}`);
+  const json = await res.json();
+  if (json.result !== 'success') throw new Error(`${sheet}: ${json.error || json.message || 'read failed'}`);
+  return json.data || [];
+}
+
+// 네 탭을 한꺼번에 읽는다. House 를 못 읽으면 실패, 나머지는 없어도 된다
+export async function loadAll(url) {
+  const [house, memos, rates, settings] = await Promise.allSettled(
+    ['House', 'Memos', 'LoanRates', 'Settings'].map((s) => readTab(url, s)),
+  );
+  if (house.status !== 'fulfilled') throw house.reason;
+  const ok = (r) => (r.status === 'fulfilled' ? r.value : []);
+  return {
+    entries: parseHouse(house.value),
+    memos: parseMemos(ok(memos)),
+    loanRates: parseLoanRates(ok(rates)),
+    settings: parseSettings(ok(settings)),
+  };
+}
+
+// 메모 저장: 기존 곳간 Apps Script 의 saveMemo 를 그대로 쓴다 (응답을 못 읽는 방식이라 저장 뒤 다시 읽어 확인)
+export async function saveMemo(url, { year, month, key, memo }) {
+  const p = new URLSearchParams({ action: 'saveMemo', year: String(year), month: String(month), cat: key, memo });
+  await fetch(`${url}?${p}`, { method: 'GET', mode: 'no-cors' });
+  for (let i = 0; i < 3; i++) {
+    await new Promise((r) => setTimeout(r, 1200 + i * 800));
+    try {
+      const memos = parseMemos(await readTab(url, 'Memos'));
+      if ((memos[`${year}-${month}|${key}`] || '') === memo) return memos;
+    } catch { /* 다시 시도 */ }
+  }
+  throw new Error('시트에서 확인되지 않았어요');
+}
