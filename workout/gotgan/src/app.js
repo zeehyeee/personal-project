@@ -1,17 +1,22 @@
-// 바다네 곳간 v2: 시트를 읽어 이번 달 리포트·한 해 흐름·자산을 보여준다.
+// 바다네 곳간 v2: 하단 탭(곳간·리포트·추이·자산) + 한 단계 아래 화면(그 달 상세·설정). 체육관과 같은 구조.
 // 휴대폰에 마지막으로 불러온 데이터를 저장해 두고 바로 그린 뒤, 뒤에서 시트를 다시 읽는다.
 import { loadAll, saveMemo, parseHouse, parseMemos, parseSettings } from './sheet.js';
 import { indexMonths, allMonths, fromYm, ym } from './flow.js';
 import { demoHouse, DEMO_MEMOS, DEMO_SETTINGS } from './demo.js';
 import { renderHome } from './views/home.js';
-import { renderYear } from './views/year.js';
+import { renderMonth, monthTitle } from './views/month.js';
+import { renderReport } from './views/report.js';
+import { renderTrend } from './views/trend.js';
 import { renderAssets } from './views/assets.js';
 import { renderSettings } from './views/settings.js';
+import { ICONS } from './ui.js';
 import { esc } from './fmt.js';
 
 const URL_KEY = 'gotgan2:url';
+const OLD_KEY = 'gotgan2:old';
 const CACHE_KEY = 'gotgan2:cache';
-const TABS = [['home', '이번 달'], ['year', '흐름'], ['assets', '자산']];
+const SEEN_KEY = 'gotgan2:report-seen';
+const TABS = [['home', '곳간', ICONS.home], ['report', '리포트', ICONS.report], ['trend', '추이', ICONS.trend], ['assets', '자산', ICONS.assets]];
 const root = document.getElementById('app');
 
 const store = {
@@ -21,9 +26,7 @@ const store = {
 };
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-// 처음 받은 링크의 #wh=… 로 시트 주소를 넘겨받는다 (주소창 # 뒤는 서버로 가지 않는다)
-// 기존 곳간 주소(#old=…)도 같이 받아 설정의 '기록 입력' 바로가기로 쓴다. 코드에는 어느 주소도 넣지 않는다
-const OLD_KEY = 'gotgan2:old';
+// 처음 받은 링크의 #wh=…(시트 주소)·old=…(기존 곳간 주소)를 휴대폰에만 저장한다. 코드에는 어느 주소도 넣지 않는다
 const hashParams = new URLSearchParams(location.hash.slice(1));
 if (hashParams.get('wh') || hashParams.get('old')) {
   if (hashParams.get('wh')) store.set(URL_KEY, hashParams.get('wh'));
@@ -34,86 +37,124 @@ if (hashParams.get('wh') || hashParams.get('old')) {
 const state = {
   url: store.get(URL_KEY) || '',
   oldUrl: store.get(OLD_KEY) || '',
-  tab: 'home',
   data: null,
   model: null,
-  k: null,
-  year: null,
+  k: null, // 고른 달 (달력·상세·리포트·자산이 함께 쓴다)
+  homeYear: null,
+  trendMetric: 'saved',
   editing: null,
   saving: {},
+  reportSeen: store.get(SEEN_KEY),
   sync: { loading: false, loadedAt: null, error: null },
 };
+
+// 주소(#) = 화면. #report · #trend · #assets · #month/2026-11 · #settings
+function route() {
+  const [name, arg] = location.hash.slice(1).split('/');
+  if (name === 'month' && arg) {
+    const [y, m] = arg.split('-').map(Number);
+    return { name, sub: true, k: y && m ? ym(y, m) : null };
+  }
+  if (name === 'settings') return { name, sub: true };
+  return { name: ['report', 'trend', 'assets'].includes(name) ? name : 'home', sub: false };
+}
+const monthHash = (k) => { const { year, month } = fromYm(k); return `#month/${year}-${month}`; };
+let depth = 0; // 앱 안에서 들어간 깊이 (뒤로 가기를 history.back 으로 할지)
+function go(hash, { replace = false } = {}) {
+  if (replace) { history.replaceState(null, '', hash || location.pathname); render(); return; }
+  depth += 1;
+  location.hash = hash;
+}
 
 function demoData() {
   return { entries: parseHouse(demoHouse()), memos: parseMemos(DEMO_MEMOS), settings: parseSettings(DEMO_SETTINGS), loanRates: [{ start: '2025-08', end: null, rate: 3.9 }] };
 }
 
-function setData(data, { keepMonth = false } = {}) {
+function setData(data, { keep = false } = {}) {
   state.data = data;
   state.model = { ...data, months: indexMonths(data.entries) };
   const ks = allMonths(state.model.months);
   if (!ks.length) { state.k = null; return; }
-  if (!keepMonth || state.k == null || !ks.includes(state.k)) state.k = ks.at(-1);
-  if (state.year == null || !keepMonth) state.year = fromYm(state.k).year;
+  if (!keep || state.k == null || !ks.includes(state.k)) state.k = ks.at(-1);
+  if (!keep || state.homeYear == null) state.homeYear = fromYm(state.k).year;
 }
 
-function syncLine() {
+let toastTimer;
+function toast(msg) {
+  const el = root.querySelector('.toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function statusLine(r) {
   const s = state.sync;
-  if (!state.url) return '<div class="sync demo"><i></i>예시 데이터 · 설정에서 시트를 연결하세요</div>';
-  if (s.loading) return '<div class="sync busy"><i></i>시트에서 불러오는 중…</div>';
-  if (s.error) return `<div class="sync err"><i></i>시트를 못 불러왔어요${s.loadedAt ? ` · 마지막 ${s.loadedAt}` : ''}</div>`;
-  return `<div class="sync"><i></i>시트에서 불러옴 ${s.loadedAt || ''}</div>`;
+  if (r.name === 'settings') return '';
+  if (!state.url) return '<div class="status"><span>🐿️ 예시 데이터로 보는 중이에요</span><button data-action="settings">시트 연결</button></div>';
+  if (s.error) return `<div class="status err"><span>시트를 못 불러왔어요${s.loadedAt ? ` · 마지막 ${s.loadedAt}` : ''}</span><button data-action="reload">다시</button></div>`;
+  return '';
 }
 
 function render() {
-  const active = document.activeElement;
-  const focusMemo = active?.closest?.('form[data-memo]') ? active.closest('form[data-memo]').dataset.memo : null;
-  let body;
-  if (state.tab === 'settings') body = renderSettings(state);
-  else if (!state.model || state.k == null) {
-    const msg = state.sync.error ? `시트를 못 불러왔어요<br>${esc(state.sync.error)}` : state.model ? '시트에 아직 기록이 없어요' : '시트에서 불러오는 중…';
-    const retry = state.sync.error ? '<div style="display:flex;gap:8px;margin-top:8px"><button class="chip" data-action="reload">다시 시도</button><button class="chip" data-action="settings">주소 확인</button></div>' : '';
-    body = `<div class="boot"><span class="boot-icon">🐿️</span><span style="text-align:center">${msg}</span>${retry}</div>`;
+  const r = route();
+  const active = document.activeElement?.closest?.('form[data-memo]')?.dataset.memo;
+  const openFolds = [...root.querySelectorAll('details[open] > summary h2')].map((h) => h.textContent);
+  if (r.name === 'month' && r.k != null && state.model?.months.has(r.k)) state.k = r.k;
+  if (r.name === 'report' && state.k != null && state.k === allMonths(state.model.months).at(-1)) {
+    state.reportSeen = String(state.k);
+    store.set(SEEN_KEY, state.reportSeen);
   }
-  else if (state.tab === 'year') body = renderYear(state);
-  else if (state.tab === 'assets') body = renderAssets(state);
+  let body;
+  if (r.name === 'settings') body = renderSettings(state);
+  else if (!state.model || state.k == null) {
+    const msg = state.sync.error ? `시트를 못 불러왔어요<br><small>${esc(state.sync.error)}</small>` : state.model ? '시트에 아직 기록이 없어요' : '곳간 여는 중…';
+    body = `<div class="boot"><span class="boot-pet">🐿️</span><span>${msg}</span>${state.sync.error ? '<button class="chip" data-action="settings">주소 확인</button>' : ''}</div>`;
+  } else if (r.name === 'month') body = renderMonth(state);
+  else if (r.name === 'report') body = renderReport(state);
+  else if (r.name === 'trend') body = renderTrend(state);
+  else if (r.name === 'assets') body = renderAssets(state);
   else body = renderHome(state);
-  root.innerHTML = `<header class="top">
-      <div class="top-row">
-        <div class="brand"><b>바다네</b> 곳간<small>v2</small></div>
-        <button class="icon-btn" data-action="${state.tab === 'settings' ? 'close-settings' : 'settings'}" aria-label="${state.tab === 'settings' ? '닫기' : '설정'}">
-          ${state.tab === 'settings' ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
-            : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'}
-        </button>
-      </div>
-      ${state.tab === 'settings' ? '' : `<nav class="tabs">${TABS.map(([id, name]) => `<button class="tab${state.tab === id ? ' on' : ''}" data-action="tab" data-tab="${id}">${name}</button>`).join('')}</nav>`}
-      ${syncLine()}
-    </header>
-    <main>${body}</main>`;
-  if (focusMemo) root.querySelector(`form[data-memo="${CSS.escape(focusMemo)}"] input`)?.focus();
+
+  const ks = state.model ? allMonths(state.model.months) : [];
+  const header = r.sub
+    ? `<header class="header sub"><button class="icon-btn" data-action="back" aria-label="뒤로">${ICONS.back}</button>
+        <h1>${r.name === 'settings' ? '설정' : state.k != null ? monthTitle(fromYm(state.k)) : ''}</h1>
+        ${r.name === 'month' ? `<button class="icon-btn" data-action="month" data-d="-1" ${state.k <= ks[0] ? 'disabled' : ''} aria-label="이전 달">${ICONS.prev}</button>
+          <button class="icon-btn" data-action="month" data-d="1" ${state.k >= ks.at(-1) ? 'disabled' : ''} aria-label="다음 달">${ICONS.next}</button>` : ''}</header>`
+    : `<header class="header"><h1><b>바다네</b> 곳간</h1><button class="icon-btn" data-action="settings" aria-label="설정">${ICONS.gear}</button></header>`;
+  const latest = ks.at(-1);
+  const newReport = latest != null && state.reportSeen !== String(latest);
+  root.innerHTML = `${header}
+    <main class="${r.sub ? 'sub' : ''}">${statusLine(r)}${body}</main>
+    ${r.sub ? '' : `<nav class="tabbar"><div class="tabbar-inner" role="tablist">${TABS.map(([id, name, icon]) => `<button class="tab" role="tab" data-action="tab" data-tab="${id}" aria-selected="${r.name === id}"><span class="${id === 'report' && newReport ? 'tab-dot' : ''}">${icon}</span>${name}</button>`).join('')}</div></nav>`}
+    <div class="toast" role="status"></div>`;
+  for (const d of root.querySelectorAll('details')) if (openFolds.includes(d.querySelector('summary h2')?.textContent)) d.open = true;
+  if (active) root.querySelector(`form[data-memo="${CSS.escape(active)}"] input`)?.focus();
 }
 
 async function reload() {
   if (!state.url) return;
   state.sync = { ...state.sync, loading: true, error: null };
-  render();
   try {
     const data = await loadAll(state.url);
     const at = hhmm(new Date());
     store.set(CACHE_KEY, JSON.stringify({ url: state.url, data, loadedAt: at }));
     state.sync = { loading: false, loadedAt: at, error: null };
-    setData(data, { keepMonth: true });
+    setData(data, { keep: true });
   } catch (err) {
     state.sync = { ...state.sync, loading: false, error: err.message || String(err) };
   }
-  render();
+  if (!state.editing) render();
 }
 
 async function writeMemo(id, value) {
-  const [ymPart, key] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
-  const [year, month] = ymPart.split('-').map(Number);
+  const bar = id.indexOf('|');
+  const [year, month] = id.slice(0, bar).split('-').map(Number);
+  const key = id.slice(bar + 1);
   if (value) state.model.memos[id] = value; else delete state.model.memos[id];
-  if (!state.url) { render(); return; } // 예시 데이터: 이 화면에서만
+  if (!state.url) { render(); toast('예시 데이터라 이 화면에서만 바뀌어요'); return; }
   state.saving[id] = { status: 'saving', value };
   render();
   try {
@@ -131,23 +172,33 @@ async function writeMemo(id, value) {
 
 root.addEventListener('click', (e) => {
   const col = e.target.closest('.chart .col');
-  if (col) {
-    const k = ym(state.year, Number(col.dataset.month));
-    if (state.model.months.has(k)) { state.k = k; state.tab = 'home'; render(); scrollTo(0, 0); }
-    return;
-  }
+  if (col) { go(monthHash(Number(col.dataset.k))); return; }
   const el = e.target.closest('[data-action]');
-  if (!el) return;
+  if (!el || el.disabled) return;
   const a = el.dataset.action;
-  if (a === 'tab') { state.tab = el.dataset.tab; state.editing = null; if (state.tab === 'year' && state.k != null) state.year = fromYm(state.k).year; render(); scrollTo(0, 0); }
-  else if (a === 'settings') { state.prevTab = state.tab; state.tab = 'settings'; render(); scrollTo(0, 0); }
-  else if (a === 'close-settings') { state.tab = state.prevTab || 'home'; render(); }
+  const ks = state.model ? allMonths(state.model.months) : [];
+  if (a === 'tab') {
+    state.editing = null;
+    const id = el.dataset.tab;
+    if (id === 'report' && route().name !== 'report') state.k = ks.at(-1) ?? state.k; // 리포트 탭은 최신 달부터
+    go(id === 'home' ? '#' : `#${id}`, { replace: true });
+    scrollTo(0, 0);
+  } else if (a === 'pick') { state.k = Number(el.dataset.k); render(); }
+  else if (a === 'home-year') { state.homeYear += Number(el.dataset.d); render(); }
+  else if (a === 'open-month') { state.k = Number(el.dataset.k); state.editing = null; go(monthHash(state.k)); scrollTo(0, 0); }
+  else if (a === 'open-report') { state.k = Number(el.dataset.k); go('#report', { replace: route().sub === false }); scrollTo(0, 0); }
   else if (a === 'month') {
-    const ks = allMonths(state.model.months);
     const i = ks.indexOf(state.k) + Number(el.dataset.d);
-    if (ks[i] != null) { state.k = ks[i]; state.editing = null; render(); }
-  } else if (a === 'year') { state.year += Number(el.dataset.d); render(); }
-  else if (a === 'open-month') { state.k = Number(el.dataset.k); state.tab = 'home'; render(); scrollTo(0, 0); }
+    if (ks[i] == null) return;
+    state.k = ks[i];
+    state.homeYear = fromYm(state.k).year;
+    state.editing = null;
+    if (route().name === 'month') go(monthHash(state.k), { replace: true }); else render();
+  } else if (a === 'back') {
+    state.editing = null;
+    if (depth > 0) { depth -= 1; history.back(); } else go('#', { replace: true });
+  } else if (a === 'settings') go('#settings');
+  else if (a === 'metric') { state.trendMetric = el.dataset.metric; render(); }
   else if (a === 'edit') {
     state.editing = el.dataset.key;
     render();
@@ -157,12 +208,14 @@ root.addEventListener('click', (e) => {
     const input = el.closest('form')?.querySelector('input');
     if (input) { input.value = el.dataset.text; input.focus(); }
   } else if (a === 'retry-memo') { const s = state.saving[el.dataset.key]; if (s) writeMemo(el.dataset.key, s.value); }
-  else if (a === 'reload') reload();
+  else if (a === 'reload') { toast('시트에서 불러오는 중…'); reload().then(() => toast(state.sync.error ? '불러오지 못했어요' : `불러왔어요 ${state.sync.loadedAt}`)); }
   else if (a === 'disconnect') {
     if (!confirm('이 기기에서 시트 연결을 끊을까요? 시트 데이터는 그대로예요')) return;
     store.del(URL_KEY); store.del(CACHE_KEY);
-    state.url = ''; state.sync = { loading: false, loadedAt: null, error: null };
-    setData(demoData()); render();
+    state.url = '';
+    state.sync = { loading: false, loadedAt: null, error: null };
+    setData(demoData());
+    render();
   }
 });
 
@@ -174,18 +227,20 @@ root.addEventListener('submit', (e) => {
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { alert('구글 Apps Script 웹 앱 주소(https://script.google.com/…/exec)를 넣어 주세요'); return; }
     state.url = url;
     store.set(URL_KEY, url);
-    state.tab = 'home';
+    state.model = null;
+    go('#', { replace: true });
     reload();
     return;
   }
   if (form.dataset.memo) {
-    const key = form.dataset.memo;
     const { year, month } = fromYm(state.k);
+    const key = form.dataset.memo;
     state.editing = null;
     writeMemo(`${year}-${month}|${key}`, form.memo.value.trim());
   }
 });
 
+addEventListener('hashchange', () => { state.editing = null; render(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.url && !state.editing && !state.sync.loading) reload();
 });

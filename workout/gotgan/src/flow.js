@@ -8,7 +8,7 @@ export const GROUPS = {
   locked: { name: '묶인 돈', cats: ['pension', 'house'] },
 };
 export const CAT_NAME = { save: '현금', stock: '주식', pension: '연금', house: '주택', loan: '대출' };
-export const CAT_COLOR = { save: '#3D7A5A', stock: '#D4601A', pension: '#7A5C3D', house: '#A08A5C', loan: '#8C8070' };
+export const CAT_COLOR = { save: 'var(--c-save)', stock: 'var(--c-stock)', pension: 'var(--c-pension)', house: 'var(--c-house)', loan: 'var(--c-loan)' };
 // 원래 쓰려고 모으는 통장: 여기서 꺼낸 돈은 '계획된 지출'
 export const PLANNED_SPEND = ['여행 통장'];
 

@@ -12,6 +12,8 @@ const ACCOUNTS = [
 ];
 // [연, 월, 세부, 꺼낸 돈]
 const OUTS = [[2026, 3, '여행 통장', 900000], [2026, 7, '비상금 통장', 1200000], [2026, 9, '비상금 통장', 400000], [2026, 10, '여행 통장', 300000]];
+// [연, 월, 세부]: 그달 넣지 못한 계좌 (목표 미달 달 예시)
+const SKIPS = [[2026, 5, '주식 (함께)'], [2026, 8, 'ISA']];
 const MOVE = [0.012, -0.02, 0.03, 0.008, -0.035, 0.025, 0.015, 0.01, -0.012, 0.04, 0.006, -0.01, 0.02, 0.018];
 
 export const DEMO_MEMOS = [
@@ -22,6 +24,7 @@ export const DEMO_MEMOS = [
 export const DEMO_SETTINGS = [
   { 키: 'monthGoal', 값: 2200000 }, { 키: 'yearGoal', 값: 30000000 }, { 키: 'totalLoan', 값: 305000000 },
   { 키: 'loanStart', 값: '2025-08' }, { 키: 'loanEnd', 값: '2055-08' }, { 키: 'buyPrice', 값: 500000000 }, { 키: 'bank', 값: '예시은행' },
+  { 키: 'emergencyGoal', 값: 3000000 }, { 키: 'isaLimitYear', 값: 20000000 }, { 키: 'irpTaxLimit', 값: 9000000 },
 ];
 
 export function demoHouse() {
@@ -31,7 +34,8 @@ export function demoHouse() {
   for (let k = 2025 * 12 + 9; k <= 2026 * 12 + 10; k++, i++) {
     const year = Math.floor(k / 12);
     const month = (k % 12) + 1;
-    for (const [cat, sub, who, pay] of ACCOUNTS) {
+    for (const [cat, sub, who, base] of ACCOUNTS) {
+      const pay = SKIPS.some((x) => x[0] === year && x[1] === month && x[2] === sub) ? 0 : base;
       const out = OUTS.find((o) => o[0] === year && o[1] === month && o[2] === sub)?.[3] || 0;
       if (cat === '잔여대출') bal[sub] -= 700000;
       else if (cat === '주식' || cat === '연금') bal[sub] = Math.round((bal[sub] + pay) * (1 + MOVE[i] * (cat === '주식' ? 1 : 0.3)));

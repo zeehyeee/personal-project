@@ -1,171 +1,95 @@
-// 홈: 이번 달 리포트. 넣은 돈 − 꺼내 쓴 돈 = 실제 모은 돈, 어디로 모았고 어디서 꺼냈는지
-import { monthFlow, allMonths, fromYm, reasonOf, reasonKey, issueOf, ISSUE_KEY, emojiFor, CAT_COLOR } from '../flow.js';
-import { won, signed, pct, esc } from '../fmt.js';
+// 곳간 (첫 화면): 체육관 캘린더처럼 "목표 채운 달"이 한눈에. 숫자는 달을 눌러 한 단계 아래에서
+import { monthFlow, allMonths, fromYm, ym, headline } from '../flow.js';
+import { monthStatus, goalStreak, metCount, yearPace, paceText } from '../insights.js';
+import { won, signed, esc } from '../fmt.js';
+import { ICONS, acorn } from '../ui.js';
 
-export const REASON_CHIPS = ['🏥 병원비', '✈️ 여행', '💐 경조사', '🏠 집', '🚗 차', '🎁 선물', '🧾 세금'];
-
-export function monthNav(state) {
-  const ks = allMonths(state.model.months);
-  const { year, month } = fromYm(state.k);
-  return `<div class="nav">
-    <button data-action="month" data-d="-1" aria-label="이전 달" ${state.k <= ks[0] ? 'disabled' : ''}>‹</button>
-    <b>${year}년 ${month}월</b>
-    <button data-action="month" data-d="1" aria-label="다음 달" ${state.k >= ks.at(-1) ? 'disabled' : ''}>›</button>
-  </div>`;
+function streakBar(state, latest) {
+  const { months, settings } = state.model;
+  const goal = settings.monthGoal;
+  const lf = monthFlow(months, latest);
+  const year = lf.year;
+  const count = goal ? metCount(months, goal, year) : allMonths(months).filter((k) => fromYm(k).year === year).length;
+  const streak = goalStreak(months, goal, latest);
+  const right = lf.missing.length ? `${lf.month}월 입력 중` : streak >= 2 ? `연속 <b>${streak}개월</b>` : count ? '' : '이번 달부터 시작!';
+  return `<div class="streak-bar${count ? '' : ' zero'}">
+    <span><span class="ic">🌰</span>올해 <b>${count}개월</b> ${goal ? '목표를 채웠어요' : '기록했어요'}</span>
+    ${right ? `<span class="sb-right">${right}</span>` : ''}</div>`;
 }
 
-function bubble(f, prev, goal) {
-  if (!f.hasPrev) return '곳간 기록을<br>시작했어요!';
-  const unplanned = f.spent - f.spentPlanned;
-  const met = goal ? f.goalDeposit >= goal : false;
-  if (unplanned > 0 && met) return '목표는 채웠어요!<br>급한 일엔 꺼내 써도 괜찮아요';
-  if (unplanned > 0) return '꺼내 쓴 달도 있죠<br>다음 달에 다시 채워요';
-  if (met) return '도토리 가득 🌰<br>이번 달 완벽해요';
-  if (prev?.hasPrev && f.saved > prev.saved) return '지난달보다<br>더 모았어요!';
-  return '차곡차곡<br>모으는 중이에요';
-}
-
-// 폭포 막대: 넣은 돈 → 꺼내 쓴 돈 → 실제 모은 돈 → 투자 손익 → 순자산 변화
-function waterfall(f) {
-  const net = f.saved + f.gain;
-  const lo = Math.min(0, f.saved, net, f.saved + Math.min(0, f.gain));
-  const hi = Math.max(f.deposit, f.saved, net, f.saved + Math.max(0, f.gain), 1);
-  const span = hi - lo;
-  const seg = (a, b, color) => {
-    if (a === b) return '<span class="track"></span>';
-    const l = ((Math.min(a, b) - lo) / span) * 100;
-    const w = (Math.abs(b - a) / span) * 100;
-    return `<span class="track"><i style="left:${l}%;width:${Math.max(w, 1.2)}%;background:${color}"></i></span>`;
-  };
-  const unplanned = f.spent - f.spentPlanned;
-  const rows = [
-    `<li><span class="lbl">넣은 돈</span>${seg(0, f.deposit, 'var(--green)')}<span class="val num up">${signed(f.deposit)}</span></li>`,
-    `<li><span class="lbl">꺼내 쓴 돈</span>${seg(f.deposit, f.deposit - f.spent, 'var(--red)')}<span class="val num ${f.spent ? 'down' : ''}">${f.spent ? signed(-f.spent) : '0'}</span></li>`,
-  ];
-  if (unplanned && f.spentPlanned) {
-    rows.push(`<li class="sub"><span class="lbl">예상 밖</span><span></span><span class="val num">${won(unplanned)}</span></li>`);
-    rows.push(`<li class="sub"><span class="lbl">계획된 지출</span><span></span><span class="val num">${won(f.spentPlanned)}</span></li>`);
+function yearGrid(state) {
+  const { months, settings } = state.model;
+  const goal = settings.monthGoal;
+  const ks = allMonths(months);
+  const year = state.homeYear;
+  const years = [...new Set(ks.map((k) => fromYm(k).year))];
+  const now = new Date();
+  const nowK = ym(now.getFullYear(), now.getMonth() + 1);
+  const cells = [];
+  for (let m = 1; m <= 12; m++) {
+    const k = ym(year, m);
+    const sel = k === state.k ? ' selected' : '';
+    if (!months.has(k)) {
+      const future = k > Math.max(nowK, ks.at(-1));
+      cells.push(`<button class="cell ${future ? 'future' : 'none'}${sel}" disabled><span class="m">${m}월</span>${acorn('none')}<span class="cell-amt"></span></button>`);
+      continue;
+    }
+    const f = monthFlow(months, k);
+    const st = monthStatus(f, goal);
+    const kind = st.kind === 'partial' ? 'pending' : st.met === false ? 'empty' : 'full';
+    cells.push(`<button class="cell${st.kind === 'partial' ? ' partial' : ''}${sel}" data-action="pick" data-k="${k}" aria-label="${m}월 ${st.met ? '목표 달성' : ''}">
+      ${st.out ? `<i class="flag${st.out === 'plan' ? ' plan' : ''}"></i>` : ''}
+      <span class="m">${m}월</span>${acorn(kind)}<span class="cell-amt ${f.saved < 0 ? 'down' : ''}">${won(f.saved)}</span></button>`);
   }
-  rows.push(`<li class="total"><span class="lbl">실제 모은 돈</span>${seg(0, f.saved, 'var(--t1)')}<span class="val num">${signed(f.saved)}</span></li>`);
-  if (f.gain) rows.push(`<li><span class="lbl">투자 손익</span>${seg(f.saved, net, f.gain > 0 ? 'var(--c-stock)' : 'var(--red)')}<span class="val num ${f.gain > 0 ? 'up' : 'down'}">${signed(f.gain)}</span></li>`);
-  rows.push(`<li><span class="lbl">순자산 변화</span>${seg(0, net, 'var(--c-house)')}<span class="val num">${signed(net)}</span></li>`);
-  return `<ul class="flow">${rows.join('')}</ul>`;
+  return `<section class="card">
+    <div class="nav"><button class="icon-btn" data-action="home-year" data-d="-1" ${year <= years[0] ? 'disabled' : ''} aria-label="이전 해">${ICONS.prev}</button>
+      <b>${year}년</b>
+      <button class="icon-btn" data-action="home-year" data-d="1" ${year >= years.at(-1) ? 'disabled' : ''} aria-label="다음 해">${ICONS.next}</button></div>
+    <div class="ygrid">${cells.join('')}</div>
+    <div class="legend">
+      <span>${acorn('full')}목표 달성</span><span>${acorn('empty')}미달</span>
+      <span><i class="ldot" style="background:var(--down)"></i>꺼내 씀</span><span><i class="ldot" style="background:var(--plan)"></i>계획된 지출</span>
+      <span style="margin-left:auto">칸 숫자: 실제 모은 돈</span>
+    </div></section>`;
 }
 
-function saveState(state, f, key) {
-  const s = state.saving[`${f.year}-${f.month}|${key}`];
-  if (!s) return '';
-  if (s.status === 'saving') return '<p class="save-state">시트에 저장하는 중…</p>';
-  if (s.status === 'ok') return '<p class="save-state ok">시트에 저장했어요 ✓</p>';
-  return `<p class="save-state err">시트 저장을 확인하지 못했어요 · <button data-action="retry-memo" data-key="${esc(`${f.year}-${f.month}|${key}`)}">다시</button></p>`;
+function selected(state) {
+  const { months, memos, settings } = state.model;
+  if (!months.has(state.k)) return '';
+  const f = monthFlow(months, state.k);
+  const st = monthStatus(f, settings.monthGoal);
+  const h = headline(memos, f);
+  const outs = f.accounts.filter((a) => a.spent > 0).length;
+  return `<section class="card">
+    <div class="sel-head"><h2>${f.month}월</h2><span>
+      ${st.kind === 'partial' ? '<span class="tag">입력 중</span>' : ''}
+      ${st.met ? '<span class="tag met">🌰 목표 달성</span>' : st.met === false && st.kind !== 'partial' ? '<span class="tag">목표 미달</span>' : ''}
+      ${outs ? `<span class="tag out">꺼내 씀 ${outs}</span>` : ''}</span></div>
+    <div class="label">실제로 모은 돈</div>
+    <div class="big ${f.saved < 0 ? 'down' : ''}">${won(f.saved)}</div>
+    <div class="sub-line">넣은 돈 <b>${won(f.deposit)}</b>${f.spent ? ` − 꺼내 쓴 돈 <b class="down">${won(f.spent)}</b>` : ''}</div>
+    ${h ? `<div class="issue-line"><span>${h.emoji}</span><b>${esc(h.text)}</b>${h.amount ? `<span class="amt down">${signed(-h.amount)}</span>` : ''}</div>` : ''}
+    <button class="more" data-action="open-month" data-k="${f.k}">자세히 보기 ${ICONS.chev}</button>
+  </section>`;
 }
 
-function editor(state, key, value, placeholder, chips = true) {
-  return `<form class="editor" data-memo="${esc(key)}">
-    ${chips ? `<div class="chips">${REASON_CHIPS.map((c) => `<button type="button" class="chip" data-action="chip" data-text="${esc(c.split(' ')[1])}">${c}</button>`).join('')}</div>` : ''}
-    <div class="input-row"><input name="memo" value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="40" enterkeyhint="done">
-    <button class="btn">저장</button><button type="button" class="btn ghost" data-action="cancel-edit">취소</button></div>
-  </form>`;
-}
-
-function outsCard(state, f) {
-  const outs = f.accounts.filter((a) => a.spent > 0).sort((a, b) => b.spent - a.spent);
-  if (!f.hasPrev) return '';
-  if (!outs.length) return `<section class="card"><h2>어디서 꺼냈나</h2><p class="empty-note">이번 달은 꺼내 쓴 돈이 없어요 🌰 <b>넣은 만큼 그대로</b> 모았어요</p></section>`;
-  const items = outs.map((a) => {
-    const key = reasonKey(a.sub);
-    const reason = reasonOf(state.model.memos, f, a);
-    const editing = state.editing === key;
-    const emoji = reason ? emojiFor(reason) : a.planned ? '✈️' : '💸';
-    return `<li class="out${a.planned ? ' planned' : ''}">
-      <div class="out-head"><span class="out-emoji">${emoji}</span>
-        <span class="out-main"><b>${esc(a.sub)}</b><small>${a.planned ? '계획된 지출 · ' : ''}넣은 돈 ${won(a.dep)} · 잔액 ${signed(a.delta)}</small></span>
-        <span class="out-amt num">${signed(-a.spent)}</span></div>
-      ${editing ? editor(state, key, reason, '무슨 일이었나요?')
-        : reason ? `<p class="reason-text">${esc(reason)} <button data-action="edit" data-key="${esc(key)}">고치기</button></p>`
-          : `<button class="reason-btn" data-action="edit" data-key="${esc(key)}">무슨 일이었나요? 사유 남기기</button>`}
-      ${saveState(state, f, key)}
-    </li>`;
-  }).join('');
-  return `<section class="card"><div class="sec-title"><h2>어디서 꺼냈나</h2><span>넣은 돈 − 잔액 변화로 계산</span></div><ul class="outs">${items}</ul></section>`;
-}
-
-function intoCard(f) {
-  const deps = f.accounts.filter((a) => a.cat !== 'loan' && a.dep > 0);
-  if (!deps.length) return '';
-  const max = Math.max(...deps.map((a) => a.dep));
-  const group = (g, title) => {
-    const list = deps.filter((a) => a.group === g).sort((a, b) => b.dep - a.dep);
-    if (!list.length) return '';
-    const total = list.reduce((s, a) => s + a.dep, 0);
-    return `<p class="grp-title">${title} · ${won(total)}</p><ul class="rows">${list.map((a) => `<li>
-      <span class="dot" style="background:${CAT_COLOR[a.cat]}"></span>
-      <span class="name">${esc(a.sub)}${a.who !== 'with' ? `<span class="who">${esc(a.who)}</span>` : ''}
-        <span class="minibar"><i style="width:${pct(a.dep, max)}%;background:${CAT_COLOR[a.cat]}"></i></span></span>
-      <span class="amt num">${won(a.dep)}</span></li>`).join('')}</ul>`;
-  };
-  return `<section class="card"><h2>어디로 모았나</h2><p class="lead">이번 달 넣은 돈 ${won(f.deposit)}</p>
-    ${group('liquid', '쓸 수 있는 돈 (현금·주식)')}${group('locked', '묶인 돈 (연금·주택)')}</section>`;
-}
-
-function splitCard(f) {
-  if (!f.hasPrev) return '';
-  const cell = (cls, title, sub, g) => `<div class="${cls}"><div class="k">${title} <em>${sub}</em></div>
-    <div class="v num ${g.saved < 0 ? 'down' : ''}">${signed(g.saved)}</div><div class="s">지금 ${won(g.bal)}</div></div>`;
-  return `<section class="card"><h2>모은 돈은 어디에 쌓였나</h2><p class="lead">투자 손익은 빼고, 실제 모은 돈만 둘로 나눠 봐요</p>
-    <div class="split">${cell('liquid', '쓸 수 있는 돈', '현금·주식', f.liquid)}${cell('locked', '묶인 돈', '연금·주택', f.locked)}</div></section>`;
-}
-
-function issueCard(state, f) {
-  const issue = issueOf(state.model.memos, f);
-  const editing = state.editing === ISSUE_KEY;
-  return `<section class="card"><h2>이번 달 한 줄</h2><p class="lead">흐름 탭 그래프 위에 바로 보여요</p>
-    ${editing ? editor(state, ISSUE_KEY, issue, '예: 보너스 받음, 이사 준비', false).replace('class="editor"', 'class="editor" style="margin-left:0"')
-      : `<div class="issue"><span class="out-emoji">${issue ? emojiFor(issue) : '✏️'}</span><p class="${issue ? '' : 'ph'}">${issue ? esc(issue) : '이번 달 무슨 일이 있었는지 남겨 두세요'}</p>
-        <button class="chip" data-action="edit" data-key="${ISSUE_KEY}">${issue ? '고치기' : '쓰기'}</button></div>`}
-    ${saveState(state, f, ISSUE_KEY)}</section>`;
-}
-
-function compareCard(state, f) {
-  const ks = allMonths(state.model.months).filter((k) => k < f.k);
-  const prevs = ks.slice(-3).map((k) => monthFlow(state.model.months, k)).filter((x) => x.hasPrev);
-  if (!prevs.length || !f.hasPrev) return '';
-  const last = prevs.at(-1);
-  const avg = prevs.reduce((s, x) => s + x.saved, 0) / prevs.length;
-  const diff = (v) => `<small class="${f.saved - v >= 0 ? 'up' : 'down'}" style="font-size:12px">${f.saved - v >= 0 ? '▲' : '▼'} ${won(Math.abs(f.saved - v))}</small>`;
-  return `<section class="card"><h2>비교</h2><p class="lead">실제 모은 돈 기준</p><div class="compare">
-    <div><span>지난달</span><b class="num">${signed(last.saved)}</b>${diff(last.saved)}</div>
-    <div><span>최근 ${prevs.length}개월 평균</span><b class="num">${signed(avg)}</b>${diff(avg)}</div></div></section>`;
+function homeCard(state, latest) {
+  const { months, settings } = state.model;
+  const lf = monthFlow(months, latest);
+  if (state.reportSeen !== String(latest) && !lf.missing.length) {
+    const goal = settings.monthGoal;
+    const met = goal && lf.goalDeposit >= goal;
+    return `<button class="home-card arrived" data-action="open-report" data-k="${latest}"><span class="ic">🐿️</span>
+      <span><b>${lf.month}월 리포트가 도착했어요</b><small>${met ? '목표 달성 · ' : ''}실제로 ${won(lf.saved)} 모았어요</small></span><span class="chev">${ICONS.chev}</span></button>`;
+  }
+  const pace = yearPace(months, lf.year, settings.yearGoal, latest);
+  if (!pace?.goal) return '';
+  const text = [pace.reached ? `올해 목표 ${won(pace.goal)} 달성!` : `올해 목표까지 ${won(pace.left)}`, paceText(pace)];
+  return `<button class="home-card" data-action="tab" data-tab="trend"><span class="ic">🗓️</span>
+    <span><b>${text[0]}</b><small>${text[1]}</small></span><span class="chev">${ICONS.chev}</span></button>`;
 }
 
 export function renderHome(state) {
-  const { months, settings } = state.model;
-  const f = monthFlow(months, state.k);
-  const prevK = allMonths(months).filter((k) => k < state.k).at(-1);
-  const prev = prevK != null ? monthFlow(months, prevK) : null;
-  const goal = settings.monthGoal;
-  const met = goal && f.goalDeposit >= goal;
-  const missing = f.missing.length ? `<div class="notice">✍️ <span>${f.month}월은 ${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''}가 아직 입력 전이에요. 입력하면 꺼내 쓴 돈까지 정확해져요</span></div>` : '';
-  return `${monthNav(state)}${missing}
-    <section class="hero">
-      <div class="mascot"><span class="bubble">${bubble(f, prev, goal)}</span><span class="pet">🐿️</span></div>
-      <div class="hero-label">${f.month}월에 실제로 모은 돈</div>
-      <div class="hero-amt num ${f.saved < 0 ? 'down' : ''}">${won(f.saved)}</div>
-      <div class="hero-sub">넣은 돈 <b class="num">${won(f.deposit)}</b>${f.spent ? ` − 꺼내 쓴 돈 <b class="num down">${won(f.spent)}</b>` : ''}</div>
-      ${goal ? `<div class="goal"><div class="goal-row"><span>월 목표 ${won(goal)} · 넣은 돈 기준</span><b class="${met ? 'done' : ''}">${met ? '달성 ✓' : `${won(goal - f.goalDeposit)} 남음`}</b></div>
-        <div class="bar"><i class="${met ? 'done' : ''}" style="width:${Math.min(100, pct(f.goalDeposit, goal))}%"></i></div></div>` : ''}
-      <div class="hero-stats">
-        <div><span>투자 손익</span><b class="num ${f.gain > 0 ? 'up' : f.gain < 0 ? 'down' : ''}">${f.hasPrev ? signed(f.gain) : '—'}</b></div>
-        <div><span>순자산 변화</span><b class="num">${f.netChange == null ? '—' : signed(f.netChange)}</b></div>
-        <div><span>대출 상환</span><b class="num">${f.loanRepaid ? won(f.loanRepaid) : '—'}</b></div>
-      </div>
-    </section>
-    ${f.hasPrev ? `<section class="card"><h2>이번 달 돈 흐름</h2><p class="lead">통장 잔액이 넣은 만큼 늘지 않았으면 꺼내 쓴 돈으로 봐요</p>${waterfall(f)}</section>`
-      : '<div class="notice">🌱 <span>기록 첫 달이라 지난달과 비교할 수 없어요. 꺼내 쓴 돈은 다음 달부터 계산돼요</span></div>'}
-    ${outsCard(state, f)}
-    ${splitCard(f)}
-    ${intoCard(f)}
-    ${issueCard(state, f)}
-    ${compareCard(state, f)}`;
+  const latest = allMonths(state.model.months).at(-1);
+  return `${streakBar(state, latest)}${yearGrid(state)}${selected(state)}${homeCard(state, latest)}`;
 }
-

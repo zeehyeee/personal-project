@@ -66,6 +66,8 @@ export function parseSettings(rows) {
     monthlyTotal: n('monthlyTotal'),
     bank: out.bank ? str(out.bank) : '',
     emergencyGoal: n('emergencyGoal'),
+    isaLimitYear: n('isaLimitYear'),
+    irpTaxLimit: n('irpTaxLimit'),
   };
 }
 

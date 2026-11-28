@@ -112,3 +112,25 @@ test('금액 표기', () => {
   assert.equal(signed(5000), '+5,000원');
   assert.equal(won(100000000), '1억');
 });
+
+test('목표 연속·올해 페이스·비상금·한도·리포트', async () => {
+  const { monthStatus, goalStreak, yearPace, emergency, limits, report, records } = await import('../src/insights.js');
+  const goal = 1700000;
+  const f2 = monthFlow(months, ym(2026, 2));
+  assert.deepEqual(monthStatus(f2, goal), { kind: 'done', met: true, out: 'out' });
+  assert.equal(goalStreak(months, goal, ym(2026, 2)), 2);
+  assert.equal(goalStreak(months, 2000000, ym(2026, 2)), 0);
+  const pace = yearPace(months, 2026, 10000000);
+  assert.equal(pace.saved, 1790000 + 690000);
+  assert.equal(pace.remaining, 10);
+  assert.equal(pace.reach, 9); // 월평균 124만이면 9월에 1,000만을 넘는다
+  assert.equal(Math.round(pace.need), Math.round((10000000 - 2480000) / 10));
+  assert.deepEqual(emergency(f2, { emergencyGoal: 1000000 }), { bal: 400000, prev: 1000000, goal: 1000000, pct: 40 });
+  assert.deepEqual(limits(months, 2026, { irpTaxLimit: 9000000 }).map((l) => l.used), [200000]);
+  const r = report({ months, memos: {}, settings: { monthGoal: goal, yearGoal: 10000000, emergencyGoal: 1000000 } }, ym(2026, 2));
+  assert.match(r.title, /목표를 채웠고/);
+  assert.equal(r.look[0].needReason, true);
+  assert.match(r.look[1].text, /비상금이 목표의 40%/);
+  assert.equal(r.unreasoned, 2);
+  assert.equal(records(months, goal).longest, 2);
+});

@@ -1,7 +1,7 @@
 // 앱 껍데기(HTML·CSS·JS·아이콘·글꼴)를 휴대폰에 저장해 두고 바로 띄운다.
 // 저장본을 먼저 주고, 뒤에서 새 파일을 받아 저장본을 바꾼다 → 새 버전은 다음에 열 때 보인다.
 // 구글 시트(script.google.com)는 저장하지 않는다.
-const CACHE = 'gotgan-v2-1';
+const CACHE = 'gotgan-v2-2';
 const SKIP = /script\.google(usercontent)?\.com/;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -11,7 +11,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || SKIP.test(req.url)) return;
   const sameOrigin = new URL(req.url).origin === location.origin;
-  if (!sameOrigin && !/fonts\.(googleapis|gstatic)\.com/.test(req.url)) return;
+  if (!sameOrigin && !/cdn\.jsdelivr\.net/.test(req.url)) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // 주소의 #… 이나 ?… 와 상관없이 같은 페이지로
