@@ -11,6 +11,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || SKIP.test(req.url)) return;
   const sameOrigin = new URL(req.url).origin === location.origin;
+  // /gotgan/ 은 같은 주소에 얹은 바다네 곳간 v2 (자기 서비스 워커가 따로 있다)
+  if (sameOrigin && new URL(req.url).pathname.startsWith('/gotgan/')) return;
   if (!sameOrigin && !/cdn\.jsdelivr\.net/.test(req.url)) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
