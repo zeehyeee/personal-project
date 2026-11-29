@@ -6,7 +6,7 @@ const label = (f, i) => (f.month === 1 || i === 0 ? `${String(f.year).slice(2)}.
 
 // 선 그래프. slots 칸(달)마다 값, null 은 빈 칸. series: [{ values, color, dashed, area, dots }]
 // marks: [{ i, emoji }] 점 위 이모지, ks: 칸마다 달 키(누르면 그 달로), labels: 칸 아래 글자
-export function lineChart({ slots, labels, series, marks = [], ks = [], selectedK = null, yMin = null, yMax = null, fmtY = won, guides = [], height = 190, showMax = true }) {
+export function lineChart({ slots, labels, series, marks = [], ks = [], selectedK = null, yMin = null, yMax = null, fmtY = won, guides = [], height = 190, showMax = true, tips = false }) {
   const H = height;
   const top = 22;
   const bottom = 22;
@@ -24,7 +24,7 @@ export function lineChart({ slots, labels, series, marks = [], ks = [], selected
   let g = '';
   ks.forEach((k, i) => {
     if (k == null) return;
-    g += `<rect class="col" data-k="${k}" x="${colW * i}" y="0" width="${colW}" height="${H}" rx="8" fill="${k === selectedK ? 'var(--primary-50)' : 'transparent'}"/>`;
+    g += `<rect class="${tips ? '' : 'col'}" data-k="${k}" x="${colW * i}" y="0" width="${colW}" height="${H}" rx="8" fill="${k === selectedK ? 'var(--primary-50)' : 'transparent'}"/>`;
   });
   for (const gd of guides) g += `<line x1="0" x2="${W}" y1="${y(gd.v)}" y2="${y(gd.v)}" stroke="${gd.color || 'var(--grey-300)'}" stroke-dasharray="3 3"/><text x="2" y="${y(gd.v) - 4}" text-anchor="start" font-size="10" fill="${gd.color || 'var(--grey-500)'}">${gd.label}</text>`;
   for (const s of series) {
@@ -36,6 +36,12 @@ export function lineChart({ slots, labels, series, marks = [], ks = [], selected
     if (s.dots) g += pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 4 : 2.6}" fill="${i === pts.length - 1 ? s.color : '#fff'}" stroke="${s.color}" stroke-width="1.6"/>`).join('');
   }
   const main = series[0].values;
+  // tips: 누른 점 위에 금액 (다른 화면으로 넘어가지 않는다)
+  if (tips) main.forEach((v, i) => {
+    if (v == null) return;
+    const tx = Math.min(W - 26, Math.max(26, x(i)));
+    g += `<g class="col tipcol"><rect x="${colW * i}" y="0" width="${colW}" height="${H}" fill="transparent"/><text class="tip" x="${tx}" y="${Math.max(12, y(v) - 10)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${fmtY(v)}</text></g>`;
+  });
   for (const m of marks) if (main[m.i] != null) g += `<text x="${x(m.i)}" y="${y(main[m.i]) - 9}" text-anchor="middle" font-size="13">${m.emoji}</text>`;
   labels.forEach((l, i) => { if (l) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="10.5" fill="${ks[i] != null && ks[i] === selectedK ? 'var(--primary)' : 'var(--grey-500)'}">${l}</text>`; });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">

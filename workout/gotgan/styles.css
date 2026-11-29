@@ -539,3 +539,13 @@ div.memo-box { display: block; }
 .todos .t b { display: block; font-size: var(--t6); font-weight: 600; line-height: 1.4; }
 .todos .t small { display: block; margin-top: 3px; font-size: var(--t7); color: var(--muted); }
 .todos .chev { color: var(--grey-400); align-self: center; }
+
+/* 추이: 연도별 */
+.yrows { list-style: none; margin: 0; padding: 0; }
+.yrow2 { padding: 14px 0; }
+.yrow2 + .yrow2 { border-top: 1px solid var(--grey-100); }
+.yr-head { display: flex; align-items: baseline; gap: 8px; }
+.yr-head b { font-size: var(--t6); }
+.yr-head .muted { flex: 1; font-size: var(--t8); }
+.yr-total { font-size: var(--t5) !important; }
+.yr-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: var(--t7); color: var(--grey-600); }
