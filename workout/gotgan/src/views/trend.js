@@ -86,24 +86,26 @@ export function goalFold(state) {
     guides: [{ v: lp.goal, label: `목표 ${won(lp.goal)}`, color: 'var(--grey-500)' }],
   });
   const behind = !lp.done && lp.projected < lp.goal;
+  const rateTxt = lp.rate != null ? `연 ${(lp.rate * 100).toFixed(1)}%` : null;
   const say = lp.done ? '🎉 목표를 이미 넘었어요'
-    : behind ? `지금 페이스면 ${lp.end.year}년 ${lp.end.month}월에 ${won(lp.projected)}, 목표보다 ${won(lp.goal - lp.projected)} 모자라요. 월 ${won(lp.need - lp.avg)} 더 모으면 돼요`
-      : `지금 페이스면 ${lp.reachAt.year}년 ${lp.reachAt.month}월에 도착해요`;
+    : behind ? `저축만으로는 ${lp.end.year}년 ${lp.end.month}월에 ${won(lp.projected)}예요. 남은 ${won(lp.goal - lp.projected)}은 ${rateTxt ? `투자 수익이 ${rateTxt}면 채워요` : '저축을 늘려야 채울 수 있어요'}`
+      : `저축만으로도 ${lp.reachAt.year}년 ${lp.reachAt.month}월에 도착해요`;
   const row = (name, sub, v) => `<li><span class="n">${name}${sub ? `<small>${sub}</small>` : ''}</span><b>${v}</b></li>`;
   const body = `
     <div class="bar-row" style="margin-top:0"><span>지금 ${won(lp.nw)} / 목표 ${won(lp.goal)}</span><b>${pct(lp.nw, lp.goal)}%</b></div>
     <div class="bar"><i style="width:${Math.min(100, pct(lp.nw, lp.goal))}%"></i></div>
     <div style="margin:12px -4px 0">${chart}</div>
-    <div class="legend"><span><i class="lsq" style="background:var(--primary)"></i>순자산</span><span><i class="ldash"></i>목표 경로</span><span><i class="ldash primary"></i>지금 페이스</span></div>
+    <div class="legend"><span><i class="lsq" style="background:var(--primary)"></i>순자산</span><span><i class="ldash"></i>목표 경로</span><span><i class="ldash primary"></i>저축 페이스</span></div>
     <ul class="nums nums-sub" style="margin-top:12px">
-      ${row('지금 페이스', '최근 1년 한 달 평균 총 모은 돈', `월 ${signed(lp.avg)}`)}
+      ${row('저축 페이스', '최근 1년 한 달 평균 (모은 돈 − 쓴 돈)', `월 ${signed(lp.avg)}`)}
       ${lp.need ? row('목표까지 가려면', `${lp.end.year}년 ${lp.end.month}월까지 ${lp.monthsLeft}개월`, `월 ${won(lp.need)}`) : ''}
-      ${row(`${lp.end.year}년 ${lp.end.month}월 예상`, '지금 페이스로 가면', won(lp.projected))}
+      ${row(`${lp.end.year}년 ${lp.end.month}월 예상`, '저축만으로 (투자 수익 0)', won(lp.projected))}
+      ${behind && rateTxt ? row('필요한 투자 수익률', '모자란 만큼을 투자로 채우려면', rateTxt) : ''}
     </ul>
     <p class="say-box">${say}</p>
     ${lp.milestones.length || lp.ahead.length ? `<p class="grp" style="margin-top:18px">이정표</p><ul class="nums nums-sub" style="margin-top:4px">
       ${lp.milestones.map((m) => row(`${won(m.amount)} ✓`, m.at ? `${m.at.year}년 ${m.at.month}월에 넘었어요` : '', '')).join('')}
-      ${lp.ahead.map((m) => row(won(m.amount), m.at ? `지금 페이스면 ${m.at.year}년 ${m.at.month}월` : '', `${won(m.left)} 남음`)).join('')}
+      ${lp.ahead.map((m) => row(won(m.amount), m.at ? `저축만으로 ${m.at.year}년 ${m.at.month}월` : '', `${won(m.left)} 남음`)).join('')}
     </ul>` : ''}
     ${yearsList(state, all)}`;
   return fold({ title: `📈 ${lp.end.year}년 ${won(lp.goal)}까지`, sum: lp.done ? '달성!' : `${pct(lp.nw, lp.goal)}% · ${won(lp.left)} 남음` }, body);

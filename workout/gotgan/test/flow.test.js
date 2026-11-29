@@ -139,7 +139,12 @@ test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한�
   assert.equal(noBonus.bonus, 0); // 이미 지난 달이면 더하지 않는다
   const lp = longPace(months, { longGoal: 400000000, longGoalDate: '2030-12' }, ym(2026, 2));
   assert.equal(lp.monthsLeft, ym(2030, 12) - ym(2026, 2));
-  assert.equal(lp.avg, 890000);
+  assert.equal(lp.avg, 1190000); // 1월·2월 (모은 돈 − 쓴 돈) 평균
+  const { requiredRate } = await import('../src/insights.js');
+  assert.equal(requiredRate(100, 10, 12, 200), 0); // 저축만으로 220 → 필요 없음
+  const r = requiredRate(1000, 0, 12, 1100); // 1년에 10%
+  assert.ok(Math.abs(r - 0.1) < 1e-6);
+  assert.equal(requiredRate(1, 0, 12, 1e9), null);
   assert.equal(lp.left, 400000000 - f2.netWorth);
   assert.equal(savingsRate(f2, { monthlyIncome: 8900000 }), 0.1);
   assert.deepEqual(emergency(f2, { emergencyGoal: 1000000, monthlyFixed: 200000 }), { bal: 400000, prev: 1000000, goal: 1000000, pct: 40, months: 2, fixed: 200000, regular: 200000 });

@@ -60,19 +60,22 @@ export function paceText(p) {
   return `남은 ${p.remaining}달 동안 월 ${won(p.need)}씩이면 돼요`;
 }
 
-// 장기 목표 (순자산 longGoal 을 longGoalDate 까지). 최근 12개월 순자산 증가 평균으로 잇는다
+// 장기 목표 (순자산 longGoal 을 longGoalDate 까지)
+// 페이스 = 최근 12개월 평균 저축(모은 돈 − 쓴 돈). 투자 수익은 해마다 크게 흔들려서 페이스에 섞지 않고,
+// 저축만으로 모자란 만큼을 채우려면 연 몇 % 수익이 필요한지(rate)로 따로 보여준다
 export function longPace(months, settings, k) {
   const goal = settings.longGoal;
   const end = atYm(settings.longGoalDate);
   if (!goal || end == null) return null;
   const flows = allMonths(months).filter((x) => x <= k).map((x) => monthFlow(months, x));
   const now = flows.at(-1);
-  // 페이스는 총 모은 돈(옮긴 돈 제외) 기준: 퇴직금 전환 같은 한 번의 이동이 앞으로의 속도를 부풀리지 않게
-  const recent = flows.slice(-12).filter((f) => f.hasPrev);
-  const avg = recent.length ? recent.reduce((s, f) => s + f.grown, 0) / recent.length : 0;
+  // 옮긴 돈(이동)은 모은 돈에 들어가지 않으니 퇴직금 전환 같은 한 번의 이동이 속도를 부풀리지 않는다
+  const recent = flows.slice(-12);
+  const avg = recent.length ? recent.reduce((s, f) => s + f.deposit - f.spent, 0) / recent.length : 0;
   const left = Math.max(0, goal - now.netWorth);
   const monthsLeft = Math.max(0, end - k);
   const out = { goal, endK: end, end: fromYm(end), nw: now.netWorth, left, monthsLeft, avg, projected: now.netWorth + avg * monthsLeft, need: monthsLeft ? left / monthsLeft : null };
+  out.rate = requiredRate(now.netWorth, avg, monthsLeft, goal);
   if (!left) out.done = true;
   else if (avg > 0) out.reachAt = fromYm(k + Math.ceil(left / avg));
   // 1억 단위 이정표: 지난 것(넘은 달)과 다음 것
@@ -89,6 +92,17 @@ export function longPace(months, settings, k) {
     out.ahead.push({ amount, left: amount - now.netWorth, at: avg > 0 ? fromYm(k + Math.ceil((amount - now.netWorth) / avg)) : null });
   }
   return out;
+}
+
+// 지금 순자산 + 매달 저축 avg 로 n 달 뒤 goal 에 닿으려면 필요한 연 수익률 (저축만으로 되면 0, 못 구하면 null)
+export function requiredRate(nw, avg, n, goal) {
+  const fv = (m) => (m ? nw * (1 + m) ** n + (avg * ((1 + m) ** n - 1)) / m : nw + avg * n);
+  if (!n || fv(0) >= goal) return 0;
+  let lo = 0;
+  let hi = 0.05; // 월 5% (연 80% 가까이)까지만 찾는다
+  if (fv(hi) < goal) return null;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (fv(mid) < goal) lo = mid; else hi = mid; }
+  return (1 + hi) ** 12 - 1;
 }
 
 export const savingsRate = (f, settings) => (settings.monthlyIncome && f.hasPrev ? f.grown / settings.monthlyIncome : null);
@@ -210,7 +224,7 @@ export function fullSummary(model, k) {
   ];
   if (f.loanBal != null) L.push(`남은 대출 ${won(f.loanBal)}`);
   if (pace) L.push(`${f.year}년 총 모은 돈 ${won(pace.saved)}${pace.goal ? ` / 목표 ${won(pace.goal)} (${pct(pace.saved, pace.goal)}%) · ${paceText(pace)}` : ''}`);
-  if (lp) L.push(`장기 목표 ${lp.end.year}년 ${lp.end.month}월까지 ${won(lp.goal)} · 남은 ${won(lp.left)} · 최근 1년 월평균 ${won(lp.avg)}`);
+  if (lp) L.push(`장기 목표 ${lp.end.year}년 ${lp.end.month}월까지 ${won(lp.goal)} · 남은 ${won(lp.left)} · 최근 1년 월평균 저축(모은 돈 − 쓴 돈) ${won(lp.avg)}${lp.rate ? ` · 저축만으로 모자란 만큼을 채우려면 연 ${(lp.rate * 100).toFixed(1)}% 투자 수익 필요` : ''}`);
   L.push('', `${f.month}월: 모은 돈 ${won(f.deposit)} · 투자 수익 ${signed(f.profit)} · 쓴 돈 ${won(f.spent)} → 총 모은 돈 ${signed(f.grown)}`);
   L.push('', '자산 비율 (주식·현금·연금 안에서, 집 제외)', ...c.ratios.map((r) => `- ${r.name} ${won(r.bal)} · ${r.share.toFixed(1)}%${r.target != null ? ` (목표 ${r.target}%, ${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(1)}%p)` : ''}`));
   if (c.accounts.length) L.push('', '계좌별 수익률 (원금 대비)', ...c.accounts.map((a) => `- ${a.sub}${a.who !== 'with' ? `(${a.who})` : ''}: 원금 ${won(a.principal)} → ${won(a.bal)} (${pctTxt(a.ret)})`));

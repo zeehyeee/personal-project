@@ -35,7 +35,7 @@ export function acorn(kind = 'full') {
 
 export function fold({ title, sum = '', open = false, inner = false, id = '' }, body) {
   return `<details class="fold${inner ? ' inner' : ''}"${open ? ' open' : ''}${id ? ` data-fold="${esc(id)}"` : ''}>
-    <summary><h2>${title}</h2><span class="sum">${sum}</span><span class="chev">${ICONS.down}</span></summary>
+    <summary><h2>${String(title).replace(/^(\p{Extended_Pictographic}\S*) /u, '<span class="fe">$1</span>')}</h2><span class="sum">${sum}</span><span class="chev">${ICONS.down}</span></summary>
     <div class="fold-body">${body}</div></details>`;
 }
 
