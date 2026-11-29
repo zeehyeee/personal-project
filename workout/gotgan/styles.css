@@ -414,3 +414,19 @@ main.sub { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .nav-row small { display: block; margin-top: 2px; font-size: var(--t7); color: var(--grey-600); }
 .nav-row .chev { color: var(--grey-400); }
 .new-dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--primary); vertical-align: 3px; }
+
+/* ── 홈 v6: 누적 선(B) + 줄마다 통장 막대(A) ── */
+.cum { margin: 2px -4px 4px; }
+.fbar { grid-column: 2 / -1; position: relative; display: block; height: 8px; margin-top: 2px; border-radius: 4px; background: var(--grey-100); }
+.fbar i { position: absolute; top: 0; bottom: 0; }
+.fbar i.in { left: 0; border-radius: 4px 0 0 4px; background: var(--c-save); }
+.fbar i.out { background: repeating-linear-gradient(135deg, var(--down) 0 3px, #f7a1a8 3px 6px); }
+.fbar b.mk, .ylegend b.mk { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--grey-900); }
+.fbar b.mk.neg { left: 0 !important; background: var(--down); }
+.ylegend { display: flex; gap: 14px; padding: 8px 0 2px; font-size: var(--t8); color: var(--muted); }
+.ylegend span { display: inline-flex; align-items: center; gap: 5px; position: relative; }
+.ylegend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; }
+.ylegend i.in { background: var(--c-save); }
+.ylegend i.out { background: repeating-linear-gradient(135deg, var(--down) 0 3px, #f7a1a8 3px 6px); }
+.ylegend b.mk { position: static; display: inline-block; width: 2px; height: 12px; margin: 0 2px; }
+.yrow { row-gap: 6px; }
