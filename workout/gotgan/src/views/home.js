@@ -34,8 +34,8 @@ function worthCard(state, f) {
       <div class="pet"><span class="bubble">${petLine(f)}</span><span class="pet-face" aria-hidden="true">🐿️</span></div>
     </div>
     <div class="pair">
-      <div><span>가용자산</span><b>${won(f.liquid.bal)}</b></div>
-      <div><span>장기자산</span><b>${won(f.locked.bal)}</b></div>
+      <div><span>가용 자산</span><b>${won(f.liquid.bal)}</b></div>
+      <div><span>장기 자산</span><b>${won(f.locked.bal)}</b></div>
     </div>
   </section>`;
 }

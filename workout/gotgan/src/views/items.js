@@ -90,8 +90,8 @@ export function renderItems(state) {
       ${monthMemo(state, f)}
     </section>
     ${outsCard(state, f)}
-    ${group(state, f, 'liquid', '가용자산', '필요하면 꺼낼 수 있는 돈')}
-    ${group(state, f, 'locked', '장기자산', '오래 묶어 두고 키우는 돈')}
+    ${group(state, f, 'liquid', '가용 자산', '필요하면 꺼낼 수 있는 돈')}
+    ${group(state, f, 'locked', '장기 자산', '오래 묶어 두고 키우는 돈')}
     ${f.side.length ? `<div class="grp-head"><b>그 외 저축</b></div>
       <section class="card list-card">${blockHead(won(f.sideBal), '쓰려고 모으는 돈 · 순자산 미포함')}${f.side.map((a) => accountRow(state, { ...a, cat: 'save', color: 'var(--grey-400)' }, f)).join('')}</section>` : ''}
 

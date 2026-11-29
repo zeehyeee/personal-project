@@ -220,7 +220,7 @@ export function fullSummary(model, k) {
   const pctTxt = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
   const L = [
     `[바다네 곳간 · ${f.year}년 ${f.month}월 말 기준]`,
-    `순자산 ${won(f.netWorth)} (가용자산 ${won(f.liquid.bal)} / 장기자산 ${won(f.locked.bal)}) · 집 시세 없이 주택 지불금만`,
+    `순자산 ${won(f.netWorth)} (가용 자산 ${won(f.liquid.bal)} / 장기 자산 ${won(f.locked.bal)}) · 집 시세 없이 주택 지불금만`,
   ];
   if (f.loanBal != null) L.push(`남은 대출 ${won(f.loanBal)}`);
   if (pace) L.push(`${f.year}년 총 모은 돈 ${won(pace.saved)}${pace.goal ? ` / 목표 ${won(pace.goal)} (${pct(pace.saved, pace.goal)}%) · ${paceText(pace)}` : ''}`);

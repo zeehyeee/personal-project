@@ -4,8 +4,8 @@
 // 가용자산(현금·주식)과 장기자산(연금·주택)을 나눠 본다. 순자산 = 두 자산의 합 (집 시세는 넣지 않고 주택 지불금만).
 
 export const GROUPS = {
-  liquid: { name: '가용자산', desc: '필요하면 꺼낼 수 있는 돈', cats: ['save', 'stock'] },
-  locked: { name: '장기자산', desc: '오래 묶어 두고 키우는 돈', cats: ['pension', 'house'] },
+  liquid: { name: '가용 자산', desc: '필요하면 꺼낼 수 있는 돈', cats: ['save', 'stock'] },
+  locked: { name: '장기 자산', desc: '오래 묶어 두고 키우는 돈', cats: ['pension', 'house'] },
 };
 export const CAT_NAME = { save: '현금', stock: '주식', pension: '연금', house: '주택', loan: '대출' };
 export const CAT_COLOR = { save: 'var(--c-save)', stock: 'var(--c-stock)', pension: 'var(--c-pension)', house: 'var(--c-house)', loan: 'var(--c-loan)' };
