@@ -172,6 +172,15 @@ async function copy(text, msg) {
 
 root.addEventListener('click', (e) => {
   const col = e.target.closest('.chart .col');
+  if (col?.classList.contains('tipbar')) {
+    // 달마다 막대: 누른 것 하나의 숫자만 (다시 누르면 숨김)
+    const svg = col.closest('svg');
+    const t = svg.querySelector(`.tip[data-tip-id="${col.dataset.tip}"]`);
+    const was = t?.classList.contains('on');
+    svg.querySelectorAll('.tip.on').forEach((x) => x.classList.remove('on'));
+    if (t && !was) t.classList.add('on');
+    return;
+  }
   if (col?.classList.contains('tipcol')) {
     // 계좌 그래프: 다른 달로 넘어가지 않고 그 막대 금액만 보여준다
     col.parentElement.querySelectorAll('.tipcol.on').forEach((c) => c.classList.remove('on'));

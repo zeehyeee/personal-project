@@ -141,15 +141,15 @@ export function donut(parts, { size = 150, thick = 24, center = '', sub = '' } =
 }
 
 // 달마다: 모은 돈 막대(위) · 쓴 돈 막대(아래) · 총 모은 돈 점(선으로 잇는다) · 월 목표 점선
-// 막대 끝과 점의 차이가 투자 수익. 고른 달은 진하게, 누르면 그 달 세 숫자만 보인다
-// items = [{ k, dep, spent, grown } | null] (아직 안 온 달은 null)
+// 막대 끝과 점의 차이가 투자 수익. 고른 달은 진하게.
+// 누른 것 하나(그 달 모은 돈 / 쓴 돈 / 총 모은 돈)의 숫자만 보인다. 숫자는 맨 위 층에 그려 하이라이트에 가리지 않는다
+// items = [{ k, dep, spent, grown } | null] (아직 안 온 달은 null). floor 아래는 잘라서 점 옆에 숫자로
 export function monthBars(items, { selectedK = null, goal = null, floor = -1000000 } = {}) {
   const H = 196;
   const top = 30;
   const labelH = 20;
   const xs = items.filter(Boolean);
   const maxUp = Math.max(1, goal || 0, ...xs.map((x) => Math.max(x.dep, x.grown)));
-  // 아래는 floor 까지만 그린다 (한 달의 큰 마이너스가 나머지 막대를 눌러 버리지 않게). 넘친 값은 점 옆에 숫자로
   const maxDown = Math.min(-floor, Math.max(0, ...xs.map((x) => Math.max(x.spent, -x.grown))));
   const plot = H - top - labelH;
   const upH = maxDown ? plot * (maxUp / (maxUp + maxDown)) : plot;
@@ -158,25 +158,35 @@ export function monthBars(items, { selectedK = null, goal = null, floor = -10000
   const colW = W / items.length;
   const bw = Math.min(14, colW * 0.42);
   const yv = (v) => y0 - Math.max(v, -maxDown) * scale;
-  let cols = '';
+  const tx = (cx) => Math.min(W - 34, Math.max(34, cx));
+  let bg = '';
+  let marks = '';
+  let tips = '';
   const pts = [];
+  const tip = (id, x, y, text) => { tips += `<text class="tip" data-tip-id="${id}" x="${tx(x)}" y="${Math.max(11, Math.min(H - 24, y))}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)" stroke="var(--surface)" stroke-width="3" paint-order="stroke">${text}</text>`; };
   items.forEach((x, i) => {
     const cx = colW * (i + 0.5);
     const on = x && x.k === selectedK;
-    let c = '';
     if (x) {
-      c += `<rect x="${cx - colW / 2}" y="0" width="${colW}" height="${H}" rx="8" fill="${on ? 'var(--primary-50)' : 'transparent'}"/>`;
-      c += `<rect x="${cx - bw / 2}" y="${yv(x.dep)}" width="${bw}" height="${x.dep * scale}" rx="3" fill="${on ? 'var(--primary)' : 'var(--primary-100)'}"/>`;
-      if (x.spent) c += `<rect x="${cx - bw / 2}" y="${y0 + 1}" width="${bw}" height="${Math.min(x.spent, maxDown) * scale}" rx="3" fill="${on ? 'var(--grey-500)' : 'var(--grey-300)'}"/>`;
-      c += `<text class="tip" x="${Math.min(W - 40, Math.max(40, cx))}" y="12" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">${won(x.dep)} · −${won(x.spent)} → ${x.grown > 0 ? '+' : ''}${won(x.grown)}</text>`;
-      pts.push([cx, yv(x.grown), on, x.grown < -maxDown ? x.grown : null]);
+      if (on) bg += `<rect x="${cx - colW / 2}" y="0" width="${colW}" height="${H - 2}" rx="8" fill="var(--primary-50)"/>`;
+      // 누르는 곳: 모은 돈(축 위 칸), 쓴 돈(축 아래 칸). 점은 아래에서 따로
+      marks += `<g class="col tipbar" data-tip="d${i}"><rect x="${cx - colW / 2}" y="0" width="${colW}" height="${y0}" fill="transparent"/><rect x="${cx - bw / 2}" y="${yv(x.dep)}" width="${bw}" height="${x.dep * scale}" rx="3" fill="${on ? 'var(--primary)' : 'var(--primary-100)'}"/></g>`;
+      tip(`d${i}`, cx, yv(x.dep) - 7, `모은 돈 ${won(x.dep)}`);
+      if (x.spent) {
+        const hs = Math.min(x.spent, maxDown) * scale;
+        marks += `<g class="col tipbar" data-tip="s${i}"><rect x="${cx - colW / 2}" y="${y0}" width="${colW}" height="${H - labelH - y0}" fill="transparent"/><rect x="${cx - bw / 2}" y="${y0 + 1}" width="${bw}" height="${hs}" rx="3" fill="${on ? 'var(--grey-500)' : 'var(--grey-300)'}"/></g>`;
+        tip(`s${i}`, cx, y0 - 7, `쓴 돈 −${won(x.spent)}`);
+      }
+      pts.push({ i, cx, cy: yv(x.grown), on, v: x.grown, cut: x.grown < -maxDown });
     }
-    c += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="${on ? 'var(--primary)' : 'var(--grey-500)'}" font-weight="${on ? 700 : 400}">${i + 1}</text>`;
-    cols += `<g class="col${x ? ' tipcol' : ''}">${c}</g>`;
+    marks += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="${on ? 'var(--primary)' : 'var(--grey-500)'}" font-weight="${on ? 700 : 400}" pointer-events="none">${i + 1}</text>`;
   });
-  const line = pts.length > 1 ? `<polyline points="${pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--grey-800)" stroke-width="1.4" stroke-linejoin="round" opacity=".7"/>` : '';
-  const dots = pts.map(([px, py, on, cut]) => `<circle cx="${px}" cy="${py}" r="${on ? 4 : 3}" fill="${on ? 'var(--grey-900)' : '#fff'}" stroke="var(--grey-900)" stroke-width="1.6"/>${cut ? `<text x="${Math.min(W - 30, px + 7)}" y="${py + 4}" font-size="9.5" font-weight="700" fill="var(--grey-700)">${won(cut)}</text>` : ''}`).join('');
-  const g = goal ? `<line x1="0" x2="${W}" y1="${yv(goal)}" y2="${yv(goal)}" stroke="var(--grey-400)" stroke-dasharray="3 3"/>` : '';
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다 모은 돈·쓴 돈·총 모은 돈">${cols}
-    <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--grey-200)"/>${g}<g pointer-events="none">${line}${dots}</g></svg>`;
+  const line = pts.length > 1 ? `<polyline points="${pts.map((p) => `${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(' ')}" fill="none" stroke="var(--grey-800)" stroke-width="1.4" stroke-linejoin="round" opacity=".7" pointer-events="none"/>` : '';
+  const dots = pts.map((p) => {
+    tip(`g${p.i}`, p.cx, p.cy - 10, `총 모은 돈 ${p.v > 0 ? '+' : ''}${won(p.v)}`);
+    return `<g class="col tipbar" data-tip="g${p.i}"><circle cx="${p.cx}" cy="${p.cy}" r="10" fill="transparent"/><circle cx="${p.cx}" cy="${p.cy}" r="${p.on ? 4 : 3}" fill="${p.on ? 'var(--grey-900)' : '#fff'}" stroke="var(--grey-900)" stroke-width="1.6"/></g>${p.cut ? `<text x="${Math.min(W - 30, p.cx + 7)}" y="${p.cy + 4}" font-size="9.5" font-weight="700" fill="var(--grey-700)" pointer-events="none">${won(p.v)}</text>` : ''}`;
+  }).join('');
+  const g = goal ? `<line x1="0" x2="${W}" y1="${yv(goal)}" y2="${yv(goal)}" stroke="var(--grey-400)" stroke-dasharray="3 3" pointer-events="none"/>` : '';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다 모은 돈·쓴 돈·총 모은 돈">${bg}${marks}
+    <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--grey-200)" pointer-events="none"/>${g}${line}${dots}<g pointer-events="none">${tips}</g></svg>`;
 }
