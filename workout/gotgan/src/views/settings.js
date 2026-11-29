@@ -6,7 +6,7 @@ const KEYS = [
   ['monthGoal', '월 목표 (정기 납입)', '원'], ['yearGoal', '연 목표', '원'],
   ['longGoal', '장기 목표 순자산', '원'], ['longGoalDate', '장기 목표 기한', 'YYYY-MM'],
   ['monthlyIncome', '월 수입 (아직 화면에 안 써요)', '원'], ['monthlyFixed', '필수 고정지출 (비상금 몇 개월)', '원'],
-  ['bonusYear', '성과급 (페이스 예상)', '원'], ['bonusMonth', '성과급 받는 달', '1~12'],
+  ['bonusYear', '성과급 실수령 (페이스 예상)', '원'], ['bonusMonth', '성과급 받는 달', '1~12'],
   ['emergencyGoal', '비상금 목표', '원'], ['targetStockRatio', '목표 비율: 주식', '%'], ['targetSaveRatio', '목표 비율: 현금', '%'], ['targetPensionRatio', '목표 비율: 연금', '%'],
   ['isaLimitYear', 'ISA 연 한도', '원'], ['irpTaxLimit', 'IRP 세액공제 한도', '원'],
   ['noUpdateWho', 'AI 요약: 평가액 업데이트 안 하는 사람', '이름, 쉼표로'], ['aiNote', 'AI 요약에 붙일 메모', '글'],

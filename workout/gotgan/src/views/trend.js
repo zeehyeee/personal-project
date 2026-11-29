@@ -68,7 +68,7 @@ export function goalFold(state) {
   for (let i = last; i < slots; i++) {
     const t = lp.monthsLeft ? (i - last) / lp.monthsLeft : 1;
     path[i] = lp.nw + (lp.goal - lp.nw) * Math.min(1, t);
-    pace[i] = lp.nw + lp.avg * (i - last);
+    pace[i] = lp.pacePath[i - last] ?? null;
   }
   const labels = Array.from({ length: slots }, (_, i) => {
     const { year, month } = fromYm(start + i);
@@ -88,8 +88,8 @@ export function goalFold(state) {
   const behind = !lp.done && lp.projected < lp.goal;
   const rateTxt = lp.rate != null ? `연 ${(lp.rate * 100).toFixed(1)}%` : null;
   const say = lp.done ? '🎉 목표를 이미 넘었어요'
-    : behind ? `저축만으로는 ${lp.end.year}년 ${lp.end.month}월에 ${won(lp.projected)}이에요. 월 ${won(lp.need - lp.avg)}을 더 모으거나${rateTxt ? `, 금융자산이 ${rateTxt}씩 불어나야` : ''} 목표에 닿아요`
-      : `저축만으로도 ${lp.reachAt.year}년 ${lp.reachAt.month}월에 도착해요`;
+    : behind ? `${lp.bonus ? '저축·성과급만으로는' : '저축만으로는'} ${lp.end.year}년 ${lp.end.month}월에 ${won(lp.projected)}이에요. 월 ${won(lp.need - lp.avg)}을 더 모으거나${rateTxt ? `, 금융자산이 ${rateTxt}씩 불어나야` : ''} 목표에 닿아요`
+      : `${lp.bonus ? '저축·성과급만으로도' : '저축만으로도'} ${lp.reachAt.year}년 ${lp.reachAt.month}월에 도착해요`;
   const row = (name, sub, v) => `<li><span class="n">${name}${sub ? `<small>${sub}</small>` : ''}</span><b>${v}</b></li>`;
   const body = `
     <div class="bar-row" style="margin-top:0"><span>지금 ${won(lp.nw)} / 목표 ${won(lp.goal)}</span><b>${pct(lp.nw, lp.goal)}%</b></div>
@@ -99,7 +99,7 @@ export function goalFold(state) {
     <ul class="nums nums-sub" style="margin-top:12px">
       ${row('지금 저축 페이스', '', `월 ${won(lp.avg)}`)}
       ${lp.need ? row('목표까지 필요한 저축', '', `월 ${won(lp.need)}`) : ''}
-      ${row(`저축만으로 ${lp.end.year}년 ${lp.end.month}월`, '', won(lp.projected))}
+      ${row(`${lp.bonus ? '저축·성과급만으로' : '저축만으로'} ${lp.end.year}년 ${lp.end.month}월`, '', won(lp.projected))}
       ${behind && rateTxt ? row('필요한 수익률 (금융자산)', '', rateTxt) : ''}
     </ul>
     <p class="say-box">${say}</p>
