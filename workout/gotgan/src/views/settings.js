@@ -5,7 +5,7 @@ import { esc } from '../fmt.js';
 const KEYS = [
   ['monthGoal', '월 목표 (정기 납입)', '원'], ['yearGoal', '연 목표', '원'],
   ['longGoal', '장기 목표 순자산', '원'], ['longGoalDate', '장기 목표 기한', 'YYYY-MM'],
-  ['monthlyIncome', '월 수입 (저축률)', '원'], ['monthlyFixed', '필수 고정지출 (비상금 몇 개월)', '원'],
+  ['monthlyIncome', '월 수입 (아직 화면에 안 써요)', '원'], ['monthlyFixed', '필수 고정지출 (비상금 몇 개월)', '원'],
   ['bonusYear', '성과급 (페이스 예상)', '원'], ['bonusMonth', '성과급 받는 달', '1~12'],
   ['emergencyGoal', '비상금 목표', '원'], ['targetStockRatio', '목표 비율: 주식', '%'], ['targetSaveRatio', '목표 비율: 현금', '%'], ['targetPensionRatio', '목표 비율: 연금', '%'],
   ['isaLimitYear', 'ISA 연 한도', '원'], ['irpTaxLimit', 'IRP 세액공제 한도', '원'],
@@ -33,16 +33,16 @@ export function renderSettings(state) {
     </section>
     <section class="card"><h2 style="margin-bottom:8px">이렇게 계산해요</h2>
       <ul class="rows defs">
-        <li><b>모은 돈</b><small>시트의 납입 합계 (여행 통장 제외)</small></li>
-        <li><b>쓴 돈</b><small>저축 통장 잔액이 모은 만큼 늘지 않은 차이. 시트에 음수 납입(스팟성, 스팟 설명 = 사유)으로 적은 출금도 여기에 들어가요</small></li>
+        <li><b>모은 돈</b><small>시트의 납입 합계 (여행 통장·옮긴 돈 제외)</small></li>
+        <li><b>쓴 돈</b><small>저축 통장 잔액이 넣은 만큼 늘지 않은 차이. 시트에 음수 납입(스팟성, 스팟 설명 = 사유)으로 적은 출금도 여기에 들어가요. 주식·연금은 음수 납입만 쓴 돈이에요</small></li>
         <li><b>투자 수익</b><small>주식·연금 평가 변화와 이자 (총 모은 돈 − 모은 돈 + 쓴 돈)</small></li>
-        <li><b>총 모은 돈</b><small>순자산이 늘어난 만큼 = 모은 돈 + 투자 수익 − 쓴 돈</small></li>
+        <li><b>총 모은 돈</b><small>순자산이 늘어난 만큼 − 옮긴 돈 = 모은 돈 + 투자 수익 − 쓴 돈</small></li>
+        <li><b>옮긴 돈</b><small>시트 구분이 '이동'인 줄 (퇴직금 전환, 매도 후 다시 저축). 순자산에는 들어가지만 모은 돈·쓴 돈·투자 수익에서는 빼요</small></li>
         <li><b>순자산</b><small>가용자산 + 장기자산. 집 시세 대신 주택 지불금(첫 납입 + 갚은 원금)만 넣고, 대출은 따로 빼지 않아요</small></li>
         <li><b>가용자산 / 장기자산</b><small>현금·비상금·주식 / ISA·IRP·퇴직연금·주택 지불금</small></li>
         <li><b>따로 보는 통장</b><small>이름에 '여행'이 들어간 통장은 쓰려고 모으는 돈이라 모은 돈·순자산·목표에서 빼요</small></li>
-        <li><b>올해 페이스</b><small>정기로 모은 월평균으로 연말까지 잇고, 아직 안 받은 성과급(bonusMonth)을 더해 목표를 넘는 달을 예상해요</small></li>
-        <li><b>장기 목표 페이스</b><small>최근 1년 순자산 월평균 증가로 이어 가요</small></li>
-        <li><b>저축률</b><small>총 모은 돈 ÷ 월 수입(monthlyIncome)</small></li>
+        <li><b>올해 페이스</b><small>올해 총 모은 돈에서 스팟 납입(성과급 등)을 뺀 월평균으로 연말까지 잇고, 아직 안 받은 성과급(bonusYear·bonusMonth)을 더해 목표를 넘는 달을 예상해요</small></li>
+        <li><b>장기 목표 페이스</b><small>최근 1년 월평균 총 모은 돈으로 이어 가요 (옮긴 돈은 빼서 한 번의 이동이 속도를 부풀리지 않게)</small></li>
         <li><b>비상금 몇 개월</b><small>비상금 ÷ 필수 고정지출(monthlyFixed)</small></li>
         <li><b>첫 달·입력 전 계좌</b><small>지난달 잔액이 없으면 비교할 수 없어 모은 돈만 세요</small></li>
       </ul>
