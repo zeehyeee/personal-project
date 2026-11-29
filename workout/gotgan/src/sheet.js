@@ -68,6 +68,15 @@ export function parseSettings(rows) {
     emergencyGoal: n('emergencyGoal'),
     isaLimitYear: n('isaLimitYear'),
     irpTaxLimit: n('irpTaxLimit'),
+    longGoal: n('longGoal'),
+    longGoalDate: out.longGoalDate ? str(out.longGoalDate).slice(0, 7) : null,
+    monthlyIncome: n('monthlyIncome'),
+    monthlyFixed: n('monthlyFixed'),
+    bonusYear: n('bonusYear'),
+    bonusMonth: n('bonusMonth'),
+    targetStockRatio: n('targetStockRatio'),
+    targetSaveRatio: n('targetSaveRatio'),
+    targetPensionRatio: n('targetPensionRatio'),
   };
 }
 

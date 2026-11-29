@@ -31,28 +31,45 @@ test('시트 행 → 기록 (총계 행은 버림, 항목 이름 → 종류)', (
   assert.deepEqual([...new Set(es.map((e) => e.cat))].sort(), ['house', 'loan', 'pension', 'save', 'stock']);
 });
 
-test('꺼내 쓴 돈 = 넣은 돈 − 잔액 변화, 투자는 손익으로', () => {
+test('꺼내 쓴 돈 = 넣은 돈 − 잔액 변화, 투자는 손익, 여행 통장은 따로', () => {
   const f = monthFlow(months, ym(2026, 2));
   const acc = (sub) => f.accounts.find((a) => a.sub === sub);
   assert.equal(acc('비상금 통장').spent, 800000);
-  assert.equal(acc('여행 통장').spent, 300000);
-  assert.equal(acc('여행 통장').planned, true);
+  assert.equal(acc('여행 통장'), undefined);
+  assert.equal(f.side[0].sub, '여행 통장');
+  assert.equal(f.sideSpent, 300000);
+  assert.equal(f.sideBal, 300000);
   assert.equal(acc('주식 (함께)').gain, 100000);
   assert.equal(acc('주식 (함께)').spent, 0);
-  assert.equal(f.deposit, 1790000);
-  assert.equal(f.spent, 1100000);
-  assert.equal(f.spentPlanned, 300000);
-  assert.equal(f.saved, 690000); // 179만 넣고 110만 씀
+  assert.equal(f.deposit, 1590000); // 여행 20만 빼고
+  assert.equal(f.spent, 800000);
+  assert.equal(f.saved, 790000); // 159만 넣고 80만 씀
   assert.equal(f.gain, 100000);
-  assert.equal(f.netChange, 790000);
+  assert.equal(f.netChange, 890000);
+  assert.equal(f.netWorth, 400000 + 3700000 + 9600000 + 331690000);
   assert.equal(f.loanRepaid, 690000);
 });
 
-test('쓸 수 있는 돈(현금·주식)과 묶인 돈(연금·주택)', () => {
+test('가용자산(현금·주식)과 장기자산(연금·주택)', () => {
   const f = monthFlow(months, ym(2026, 2));
-  assert.equal(f.liquid.saved, -600000 + 600000 - 100000 + 0); // 비상금 −60만, 여행 −10만, 주식 +60만
+  assert.equal(f.liquid.saved, -600000 + 600000); // 비상금 −60만, 주식 +60만
   assert.equal(f.locked.saved, 100000 + 690000);
-  assert.equal(f.liquid.bal, 400000 + 300000 + 3700000);
+  assert.equal(f.liquid.bal, 400000 + 3700000);
+});
+
+test('시트에 적은 출금(음수 납입)·성과급(스팟 납입)', () => {
+  const m = indexMonths(parseHouse([...HOUSE,
+    row(2026, 3, '저축', '비상금 통장', 'with', 200000, 300000),
+    row(2026, 3, '저축', '비상금 통장', 'with', -300000, '', { 구분: '스팟성', '스팟 설명': '치과 치료' }),
+    row(2026, 3, '주식', '주식 (함께)', 'with', 600000, 4300000),
+    row(2026, 3, '주식', '주식 (함께)', 'with', 10000000, '', { 구분: '스팟성', '스팟 설명': '성과급' })]));
+  const f = monthFlow(m, ym(2026, 3));
+  const a = f.accounts.find((x) => x.sub === '비상금 통장');
+  assert.equal(a.bal, 300000);
+  assert.equal(a.spent, 300000);
+  assert.equal(f.goalDeposit, 800000); // 성과급은 정기 납입이 아니다
+  assert.equal(f.deposit, 10800000);
+  assert.deepEqual(headline({}, f), { emoji: '🏥', text: '치과 치료', amount: 300000 });
 });
 
 test('첫 달은 비교할 지난달이 없어 넣은 돈만 모은 돈으로', () => {
@@ -70,17 +87,6 @@ test('이번 달에 아직 안 적은 계좌는 미입력으로', () => {
   assert.equal(f.spent, 0);
 });
 
-test('시트에 출금(음수 납입)·스팟 설명을 적었으면 사유로 쓴다', () => {
-  const m = indexMonths(parseHouse([...HOUSE,
-    row(2026, 3, '저축', '비상금 통장', 'with', 200000, 300000),
-    row(2026, 3, '저축', '비상금 통장', 'with', -300000, 0, { 구분: '스팟성', '스팟 설명': '치과 치료' })]));
-  const f = monthFlow(m, ym(2026, 3));
-  const a = f.accounts.find((x) => x.sub === '비상금 통장');
-  assert.equal(a.bal, 300000);
-  assert.equal(a.spent, 300000);
-  assert.deepEqual(headline({}, f), { emoji: '🏥', text: '치과 치료', amount: 300000 });
-});
-
 test('한 달 이슈: 직접 쓴 한 줄 > 예상 밖 지출 사유', () => {
   const f = monthFlow(months, ym(2026, 2));
   assert.equal(headline({}, f).text, '비상금 통장에서 꺼냄');
@@ -92,45 +98,60 @@ test('한 달 이슈: 직접 쓴 한 줄 > 예상 밖 지출 사유', () => {
 test('한 해 합계', () => {
   const y = yearFlow(months, 2026);
   assert.equal(y.months.length, 2);
-  assert.equal(y.spent, 1100000);
-  assert.equal(y.deposit, 1790000 * 2);
+  assert.equal(y.spent, 800000);
+  assert.equal(y.deposit, 1590000 * 2);
+  assert.equal(y.sideSpent, 300000);
 });
 
 test('메모·설정 탭', () => {
   const memos = parseMemos([{ 연도: 2026, 월: 2, 항목: 'issue', 메모: '첫 메모' }, { 연도: 2026, 월: 2, 항목: 'issue', 메모: '고친 메모' }, { 연도: 2026, 월: 3, 항목: 'x', 메모: '' }]);
   assert.deepEqual(memos, { '2026-2|issue': '고친 메모' });
-  const s = parseSettings([{ 키: 'monthGoal', 값: '2200000' }, { 키: 'loanStart', 값: '2025-10' }]);
-  assert.equal(s.monthGoal, 2200000);
+  const s = parseSettings([{ 키: 'monthGoal', 값: '2500000' }, { 키: 'loanStart', 값: '2025-10' }]);
+  assert.equal(s.monthGoal, 2500000);
   assert.equal(s.loanStart, '2025-10');
   assert.equal(s.yearGoal, null);
 });
 
 test('금액 표기', () => {
   assert.equal(won(331690000), '3.32억');
-  assert.equal(won(2200000), '220만');
+  assert.equal(won(2500000), '250만');
   assert.equal(signed(-800000), '−80만');
   assert.equal(signed(5000), '+5,000원');
   assert.equal(won(100000000), '1억');
 });
 
-test('목표 연속·올해 페이스·비상금·한도·리포트', async () => {
-  const { monthStatus, goalStreak, yearPace, emergency, limits, report, records } = await import('../src/insights.js');
-  const goal = 1700000;
+test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한도·리포트', async () => {
+  const { goalStreak, yearPace, longPace, savingsRate, emergency, limits, report, records, investCheck, investSummary } = await import('../src/insights.js');
+  const goal = 1500000;
   const f2 = monthFlow(months, ym(2026, 2));
-  assert.deepEqual(monthStatus(f2, goal), { kind: 'done', met: true, out: 'out' });
   assert.equal(goalStreak(months, goal, ym(2026, 2)), 2);
   assert.equal(goalStreak(months, 2000000, ym(2026, 2)), 0);
-  const pace = yearPace(months, 2026, 10000000);
-  assert.equal(pace.saved, 1790000 + 690000);
+  // 1월 159만(첫 달), 2월 79만 → 평균 119만. 남은 10달 + 성과급(3월에 받는다고 가정) 1,000만
+  const pace = yearPace(months, 2026, { yearGoal: 20000000, bonusYear: 10000000, bonusMonth: 3 });
+  assert.equal(pace.saved, 1590000 + 790000);
   assert.equal(pace.remaining, 10);
-  assert.equal(pace.reach, 9); // 월평균 124만이면 9월에 1,000만을 넘는다
-  assert.equal(Math.round(pace.need), Math.round((10000000 - 2480000) / 10));
-  assert.deepEqual(emergency(f2, { emergencyGoal: 1000000 }), { bal: 400000, prev: 1000000, goal: 1000000, pct: 40 });
+  assert.equal(pace.bonus, 10000000);
+  assert.equal(Math.round(pace.projected), 2380000 + 1190000 * 10 + 10000000);
+  assert.equal(pace.reach, 9);
+  assert.equal(Math.round(pace.ahead), 2380000 - Math.round(20000000 * 2 / 12));
+  const noBonus = yearPace(months, 2026, { yearGoal: 20000000, bonusYear: 10000000, bonusMonth: 2 });
+  assert.equal(noBonus.bonus, 0); // 이미 지난 달이면 더하지 않는다
+  const lp = longPace(months, { longGoal: 400000000, longGoalDate: '2030-12' }, ym(2026, 2));
+  assert.equal(lp.monthsLeft, ym(2030, 12) - ym(2026, 2));
+  assert.equal(lp.avg, 890000);
+  assert.equal(lp.left, 400000000 - f2.netWorth);
+  assert.equal(savingsRate(f2, { monthlyIncome: 7900000 }), 0.1);
+  assert.deepEqual(emergency(f2, { emergencyGoal: 1000000, monthlyFixed: 200000 }), { bal: 400000, prev: 1000000, goal: 1000000, pct: 40, months: 2, fixed: 200000, regular: 200000 });
   assert.deepEqual(limits(months, 2026, { irpTaxLimit: 9000000 }).map((l) => l.used), [200000]);
-  const r = report({ months, memos: {}, settings: { monthGoal: goal, yearGoal: 10000000, emergencyGoal: 1000000 } }, ym(2026, 2));
+  const settings = { monthGoal: goal, yearGoal: 10000000, emergencyGoal: 1000000, monthlyFixed: 1000000 };
+  const r = report({ months, memos: {}, settings }, ym(2026, 2));
   assert.match(r.title, /목표를 채웠고/);
   assert.equal(r.look[0].needReason, true);
-  assert.match(r.look[1].text, /비상금이 목표의 40%/);
-  assert.equal(r.unreasoned, 2);
+  assert.match(r.look[1].text, /0\.4개월치/);
+  assert.equal(r.unreasoned, 1);
   assert.equal(records(months, goal).longest, 2);
+  const c = investCheck({ months, settings: { targetStockRatio: 10 } }, ym(2026, 2));
+  assert.equal(c.ratios[0].name, '주식');
+  assert.equal(Math.round(c.stockRet * 1000), Math.round((3700000 - 3400000) / 3400000 * 1000));
+  assert.match(investSummary({ months, settings: {} }, ym(2026, 2)), /주식 \(함께\): 원금 340만 → 370만/);
 });

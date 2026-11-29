@@ -1,16 +1,16 @@
 // 돈의 흐름 계산: 매달 계좌별 "넣은 돈"과 "잔액"만으로
 //   꺼내 쓴 돈 = 넣은 돈 − 잔액 변화 (저축 통장)
 //   투자 손익 = 잔액 변화 − 넣은 돈 (주식·연금. 투자 계좌에서는 꺼내 쓰지 않는다)
-// 쓸 수 있는 돈(현금·주식)과 묶인 돈(연금·주택)을 나눠 본다.
+// 가용자산(현금·주식)과 장기자산(연금·주택)을 나눠 본다. 순자산 = 두 자산의 합 (집 시세는 넣지 않고 주택 지불금만).
 
 export const GROUPS = {
-  liquid: { name: '쓸 수 있는 돈', cats: ['save', 'stock'] },
-  locked: { name: '묶인 돈', cats: ['pension', 'house'] },
+  liquid: { name: '가용자산', desc: '필요하면 꺼낼 수 있는 돈', cats: ['save', 'stock'] },
+  locked: { name: '장기자산', desc: '오래 묶어 두고 키우는 돈', cats: ['pension', 'house'] },
 };
 export const CAT_NAME = { save: '현금', stock: '주식', pension: '연금', house: '주택', loan: '대출' };
 export const CAT_COLOR = { save: 'var(--c-save)', stock: 'var(--c-stock)', pension: 'var(--c-pension)', house: 'var(--c-house)', loan: 'var(--c-loan)' };
-// 원래 쓰려고 모으는 통장: 여기서 꺼낸 돈은 '계획된 지출'
-export const PLANNED_SPEND = ['여행 통장'];
+// 쓰려고 모으는 통장(용돈 개념): 모은 돈·순자산·목표에서 빼고 따로 본다
+export const isSidePocket = (sub) => /여행/.test(sub);
 
 export const groupOf = (cat) => (GROUPS.liquid.cats.includes(cat) ? 'liquid' : cat === 'loan' ? 'loan' : 'locked');
 export const ym = (year, month) => year * 12 + month - 1;
@@ -39,10 +39,12 @@ export function indexMonths(entries) {
 }
 
 // 한 달의 흐름. prev 가 없으면(첫 달) 잔액 변화를 몰라서 넣은 돈만 센다
+// 쓰려고 모으는 통장(여행)은 side 로 따로 계산하고 합계에는 넣지 않는다
 export function monthFlow(months, k) {
   const cur = months.get(k) || new Map();
   const prev = months.get(k - 1);
   const accounts = [];
+  const side = [];
   const missing = [];
   for (const [key, p] of prev || []) if (!cur.has(key) && p.bal) missing.push(p);
   for (const a of cur.values()) {
@@ -56,7 +58,7 @@ export function monthFlow(months, k) {
       row.saved = a.dep - a.out;
       row.spent = a.out;
     } else if (a.cat === 'save') {
-      // 저축 통장: 잔액이 넣은 만큼 안 늘었으면 그만큼 꺼내 쓴 것. 더 늘었으면(이자·추가 입금) 모은 돈
+      // 저축 통장: 잔액이 넣은 만큼 안 늘었으면 그만큼 꺼내 쓴 것 (시트에 음수 납입으로 적은 출금 포함). 더 늘었으면(이자) 모은 돈
       row.spent = Math.max(0, a.dep - delta);
       row.saved = delta;
     } else if (a.cat === 'house') {
@@ -67,8 +69,7 @@ export function monthFlow(months, k) {
       row.saved = a.dep - a.out;
       row.gain = delta - row.saved;
     }
-    row.planned = PLANNED_SPEND.includes(a.sub);
-    accounts.push(row);
+    (isSidePocket(a.sub) ? side : accounts).push(row);
   }
   const assets = accounts.filter((a) => a.cat !== 'loan');
   const sum = (list, f) => list.reduce((s, a) => s + (f(a) || 0), 0);
@@ -80,11 +81,11 @@ export function monthFlow(months, k) {
     ...fromYm(k),
     hasPrev: !!prev,
     accounts,
+    side,
     missing,
     deposit: sum(assets, (a) => a.dep),
     goalDeposit: sum(assets, (a) => a.depRegular),
     spent: sum(assets, (a) => a.spent),
-    spentPlanned: sum(assets.filter((a) => a.planned), (a) => a.spent),
     saved: sum(assets, (a) => a.saved),
     gain: sum(assets, (a) => a.gain),
     liquid: { saved: sum(by('liquid'), (a) => a.saved), bal: bal(by('liquid')) },
@@ -93,6 +94,9 @@ export function monthFlow(months, k) {
     netChange: prev ? sum(assets, (a) => a.delta ?? a.saved) : null,
     loanBal: loan.length ? bal(loan) : null,
     loanRepaid: sum(loan, (a) => a.repaid),
+    sideBal: bal(side),
+    sideDep: sum(side, (a) => a.dep),
+    sideSpent: sum(side, (a) => a.spent),
   };
 }
 
@@ -110,7 +114,7 @@ export function yearFlow(months, year) {
     deposit: sum((m) => m.deposit),
     goalDeposit: sum((m) => m.goalDeposit),
     spent: sum((m) => m.spent),
-    spentPlanned: sum((m) => m.spentPlanned),
+    sideSpent: sum((m) => m.sideSpent),
     saved: sum((m) => m.saved),
     gain: sum((m) => m.gain),
     liquidSaved: sum((m) => m.liquid.saved),
@@ -139,12 +143,12 @@ export function emojiFor(text) {
   return '💸';
 }
 
-// 그 달을 한 줄로 설명하는 이슈: 직접 쓴 한 줄 > 가장 큰 예상 밖 지출 > 가장 큰 지출
+// 그 달을 한 줄로 설명하는 이슈: 직접 쓴 한 줄 > 가장 큰 꺼내 쓴 돈
 export function headline(memos, flow) {
   const issue = issueOf(memos, flow);
   if (issue) return { emoji: emojiFor(issue), text: issue };
-  const outs = flow.accounts.filter((a) => a.spent > 0).sort((a, b) => (a.planned - b.planned) || (b.spent - a.spent));
+  const outs = flow.accounts.filter((a) => a.spent > 0).sort((a, b) => b.spent - a.spent);
   if (!outs.length) return null;
   const r = reasonOf(memos, flow, outs[0]);
-  return { emoji: r ? emojiFor(r) : outs[0].planned ? '✈️' : '💸', text: r || `${outs[0].sub}에서 꺼냄`, amount: outs[0].spent };
+  return { emoji: r ? emojiFor(r) : '💸', text: r || `${outs[0].sub}에서 꺼냄`, amount: outs[0].spent };
 }

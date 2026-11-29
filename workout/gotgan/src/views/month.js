@@ -2,6 +2,7 @@
 import { monthFlow, reasonOf, reasonKey, issueOf, ISSUE_KEY, emojiFor, CAT_COLOR } from '../flow.js';
 import { won, signed, pct, esc } from '../fmt.js';
 import { ICONS, fold } from '../ui.js';
+import { savingsRate } from '../insights.js';
 
 export const REASON_CHIPS = ['🏥 병원비', '✈️ 여행', '💐 경조사', '🏠 집', '🚗 차', '🎁 선물', '🧾 세금'];
 
@@ -47,10 +48,10 @@ function outsCard(state, f) {
   const items = outs.map((a) => {
     const key = reasonKey(a.sub);
     const reason = reasonOf(state.model.memos, f, a);
-    const emoji = reason ? emojiFor(reason) : a.planned ? '✈️' : '💸';
-    return `<li class="out${a.planned ? ' planned' : ''}">
+    const emoji = reason ? emojiFor(reason) : '💸';
+    return `<li class="out">
       <div class="out-head"><span class="ico">${emoji}</span>
-        <span class="out-main"><b>${esc(a.sub)}</b><small>${a.planned ? '계획된 지출 · ' : ''}넣은 돈 ${won(a.dep)} · 잔액 ${signed(a.delta)}</small></span>
+        <span class="out-main"><b>${esc(a.sub)}</b><small>넣은 돈 ${won(a.dep)} · 잔액 ${signed(a.delta)}${a.out ? ' · 시트에 적은 출금' : ''}</small></span>
         <span class="out-amt">${signed(-a.spent)}</span></div>
       ${state.editing === key ? editor(key, reason, '무슨 일이었나요?')
         : reason ? `<p class="reason">${esc(reason)} <button data-action="edit" data-key="${esc(key)}">고치기</button></p>`
@@ -74,15 +75,15 @@ function intoFold(f) {
       <span class="amt">${won(a.dep)}</span></li>`).join('')}</ul>`;
   };
   const split = f.hasPrev ? `<div class="split" style="margin-bottom:16px">
-      <div><div class="k">쓸 수 있는 돈 (현금·주식)</div><div class="v ${f.liquid.saved < 0 ? 'down' : ''}">${signed(f.liquid.saved)}</div><div class="s">실제로 늘어난 돈</div></div>
-      <div><div class="k">묶인 돈 (연금·주택)</div><div class="v">${signed(f.locked.saved)}</div><div class="s">실제로 늘어난 돈</div></div></div>` : '';
-  return fold({ title: '어디로 모았나', sum: `쓸 수 있는 ${won(sumOf('liquid'))} · 묶인 ${won(sumOf('locked'))}` },
-    `${split}${rows('liquid', '쓸 수 있는 돈')}${rows('locked', '묶인 돈')}`);
+      <div><div class="k">가용자산</div><div class="v ${f.liquid.saved < 0 ? 'down' : ''}">${signed(f.liquid.saved)}</div><div class="s">실제로 늘어난 돈</div></div>
+      <div><div class="k">장기자산</div><div class="v">${signed(f.locked.saved)}</div><div class="s">실제로 늘어난 돈</div></div></div>` : '';
+  return fold({ title: '어디로 모았나', sum: `가용 ${won(sumOf('liquid'))} · 장기 ${won(sumOf('locked'))}` },
+    `${split}${rows('liquid', '가용자산')}${rows('locked', '장기자산')}`);
 }
 
 function issueCard(state, f) {
   const issue = issueOf(state.model.memos, f);
-  return `<section class="card"><div class="card-head"><h2>이번 달 한 줄</h2><span>곳간 달력·추이에 보여요</span></div>
+  return `<section class="card"><div class="card-head"><h2>이번 달 한 줄</h2><span>추이 그래프에 이모지로 보여요</span></div>
     ${state.editing === ISSUE_KEY ? editor(ISSUE_KEY, issue, '예: 보너스, 이사 준비', { chips: false, full: true })
       : `<div class="out-head"><span class="ico" style="background:var(--primary-50)">${issue ? emojiFor(issue) : '✏️'}</span>
         <span class="out-main"><b style="font-weight:${issue ? 600 : 400};color:${issue ? 'inherit' : 'var(--muted)'}">${issue ? esc(issue) : '무슨 일이 있었는지 남겨 두세요'}</b></span>
@@ -99,12 +100,15 @@ export function renderMonth(state) {
   const f = monthFlow(months, state.k);
   const goal = settings.monthGoal;
   const met = goal && f.goalDeposit >= goal;
+  const rate = savingsRate(f, settings);
+  const side = f.side.length ? `<p class="muted" style="margin-top:12px">✈️ 따로 보는 통장: ${f.side.map((a) => `${esc(a.sub)} +${won(a.dep)}${a.spent ? ` · 쓴 돈 ${won(a.spent)}` : ''}`).join(' / ')}</p>` : '';
   return `
     ${f.missing.length ? `<div class="status"><span>✍️ ${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''}는 아직 입력 전이에요</span></div>` : ''}
     ${!f.hasPrev ? '<div class="status"><span>🌱 기록 첫 달이라 꺼내 쓴 돈은 다음 달부터 계산돼요</span></div>' : ''}
     <section class="card">
       <div class="label">실제로 모은 돈</div>
       <div class="big ${f.saved < 0 ? 'down' : ''}">${won(f.saved)}</div>
+      ${rate != null ? `<div class="sub-line">저축률 <b>${(rate * 100).toFixed(0)}%</b> · 수입 ${won(settings.monthlyIncome)} 중</div>` : ''}
       ${goal ? `<div class="bar-row"><span>월 목표 ${won(goal)} · 정기 납입 ${won(f.goalDeposit)}</span><b class="${met ? 'done' : ''}">${met ? '달성 🌰' : `${won(goal - f.goalDeposit)} 남음`}</b></div>
         <div class="bar"><i class="${met ? 'done' : ''}" style="width:${Math.min(100, pct(f.goalDeposit, goal))}%"></i></div>` : ''}
       <div class="metrics">
@@ -112,6 +116,7 @@ export function renderMonth(state) {
         <div><div class="mval ${f.spent ? 'down' : ''}">${f.spent ? won(f.spent) : '0'}</div><span class="mlabel">꺼내 쓴 돈</span></div>
         <div><div class="mval ${f.gain > 0 ? 'up' : f.gain < 0 ? 'down' : ''}">${f.hasPrev ? signed(f.gain) : '—'}</div><span class="mlabel">투자 손익</span></div>
       </div>
+      ${side}
     </section>
     ${f.hasPrev ? outsCard(state, f) : ''}
     ${f.hasPrev ? fold({ title: '돈 흐름', sum: `순자산 ${signed(f.saved + f.gain)}` }, waterfall(f)) : ''}

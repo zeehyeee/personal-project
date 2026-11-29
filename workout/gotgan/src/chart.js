@@ -4,7 +4,46 @@ import { won } from './fmt.js';
 const W = 340;
 const label = (f, i) => (f.month === 1 || i === 0 ? `${String(f.year).slice(2)}.${f.month}` : String(f.month));
 
-// 돈 흐름: 위로 넣은 돈(쓸 수 있는 돈·묶인 돈), 아래로 꺼내 쓴 돈, 점은 실제 모은 돈, 막대 위에 그달 이슈 이모지
+// 선 그래프. slots 칸(달)마다 값, null 은 빈 칸. series: [{ values, color, dashed, area, dots }]
+// marks: [{ i, emoji }] 점 위 이모지, ks: 칸마다 달 키(누르면 그 달로), labels: 칸 아래 글자
+export function lineChart({ slots, labels, series, marks = [], ks = [], selectedK = null, yMin = null, yMax = null, fmtY = won, guides = [] }) {
+  const H = 190;
+  const top = 26;
+  const bottom = 22;
+  const all = series.flatMap((s) => s.values).concat(guides.map((g) => g.v)).filter((v) => v != null);
+  let lo = yMin ?? Math.min(...all);
+  let hi = yMax ?? Math.max(...all);
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.08;
+  if (yMin == null) lo -= pad;
+  if (yMax == null) hi += pad;
+  const colW = W / slots;
+  const x = (i) => colW * (i + 0.5);
+  const y = (v) => top + (1 - (v - lo) / (hi - lo)) * (H - top - bottom);
+  const base = H - bottom;
+  let g = '';
+  ks.forEach((k, i) => {
+    if (k == null) return;
+    g += `<rect class="col" data-k="${k}" x="${colW * i}" y="0" width="${colW}" height="${H}" rx="8" fill="${k === selectedK ? 'var(--primary-50)' : 'transparent'}"/>`;
+  });
+  for (const gd of guides) g += `<line x1="0" x2="${W}" y1="${y(gd.v)}" y2="${y(gd.v)}" stroke="${gd.color || 'var(--grey-300)'}" stroke-dasharray="3 3"/><text x="${W - 2}" y="${y(gd.v) - 4}" text-anchor="end" font-size="10" fill="${gd.color || 'var(--grey-500)'}">${gd.label}</text>`;
+  for (const s of series) {
+    const pts = s.values.map((v, i) => (v == null ? null : [x(i), y(v)])).filter(Boolean);
+    if (!pts.length) continue;
+    const line = pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ');
+    if (s.area && pts.length > 1) g += `<polygon points="${pts[0][0]},${base} ${line} ${pts.at(-1)[0]},${base}" fill="${s.color}" opacity=".1"/>`;
+    g += `<polyline points="${line}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" stroke-linejoin="round" stroke-linecap="round"${s.dashed ? ' stroke-dasharray="4 4"' : ''}/>`;
+    if (s.dots) g += pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 4 : 2.6}" fill="${i === pts.length - 1 ? s.color : '#fff'}" stroke="${s.color}" stroke-width="1.6"/>`).join('');
+  }
+  const main = series[0].values;
+  for (const m of marks) if (main[m.i] != null) g += `<text x="${x(m.i)}" y="${y(main[m.i]) - 9}" text-anchor="middle" font-size="13">${m.emoji}</text>`;
+  labels.forEach((l, i) => { if (l) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="10.5" fill="${ks[i] != null && ks[i] === selectedK ? 'var(--primary)' : 'var(--grey-500)'}">${l}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">
+    <line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--grey-200)"/>${g}
+    <text x="2" y="11" font-size="10" fill="var(--grey-500)">${fmtY(hi)}</text></svg>`;
+}
+
+// 돈 흐름: 위로 넣은 돈(가용자산·장기자산), 아래로 꺼내 쓴 돈, 점은 실제 모은 돈, 막대 위에 그달 이슈 이모지
 export function flowBars(flows, { selectedK = null, issues = new Map() } = {}) {
   const H = 210;
   const top = 30;
@@ -29,11 +68,7 @@ export function flowBars(flows, { selectedK = null, issues = new Map() } = {}) {
     let g = `<rect x="${cx - colW / 2}" y="0" width="${colW}" height="${H}" rx="8" fill="${on ? 'var(--primary-50)' : 'transparent'}"/>`;
     g += `<rect x="${x}" y="${y0 - h2}" width="${bw}" height="${h2}" fill="var(--c-house)" rx="3"/>`;
     g += `<rect x="${x}" y="${y0 - h2 - h1}" width="${bw}" height="${h1}" fill="var(--c-save)" rx="3"/>`;
-    if (f.spent) {
-      const un = (f.spent - f.spentPlanned) * scale;
-      g += `<rect x="${x}" y="${y0}" width="${bw}" height="${un}" fill="var(--down)" rx="3"/>`;
-      g += `<rect x="${x}" y="${y0 + un}" width="${bw}" height="${f.spentPlanned * scale}" fill="var(--plan)" rx="3"/>`;
-    }
+    if (f.spent) g += `<rect x="${x}" y="${y0}" width="${bw}" height="${f.spent * scale}" fill="var(--down)" rx="3"/>`;
     if (f.hasPrev) pts.push([cx, y0 - f.saved * scale]);
     const issue = issues.get(f.k);
     if (issue) g += `<text x="${cx}" y="${Math.min(y0 - h1 - h2, y0 - f.saved * scale) - 8}" text-anchor="middle" font-size="13">${issue.emoji}</text>`;
