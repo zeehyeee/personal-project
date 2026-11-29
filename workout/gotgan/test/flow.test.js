@@ -126,14 +126,15 @@ test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한�
   const f2 = monthFlow(months, ym(2026, 2));
   assert.equal(goalStreak(months, goal, ym(2026, 2)), 2);
   assert.equal(goalStreak(months, 2000000, ym(2026, 2)), 0);
-  // 1월 159만(첫 달), 2월 79만 → 평균 119만. 남은 10달 + 성과급(3월에 받는다고 가정) 1,000만
+  // 올해 모은 돈 = 순자산이 늘어난 만큼: 1월 159만(첫 달은 넣은 돈), 2월 89만 → 평균 124만. 남은 10달 + 성과급(3월) 1,000만
   const pace = yearPace(months, 2026, { yearGoal: 20000000, bonusYear: 10000000, bonusMonth: 3 });
-  assert.equal(pace.saved, 1590000 + 790000);
+  assert.equal(pace.saved, 1590000 + 890000);
   assert.equal(pace.remaining, 10);
   assert.equal(pace.bonus, 10000000);
-  assert.equal(Math.round(pace.projected), 2380000 + 1190000 * 10 + 10000000);
+  assert.equal(Math.round(pace.projected), 2480000 + 1240000 * 10 + 10000000);
   assert.equal(pace.reach, 9);
-  assert.equal(Math.round(pace.ahead), 2380000 - Math.round(20000000 * 2 / 12));
+  assert.equal(Math.round(pace.ahead), 2480000 - Math.round(20000000 * 2 / 12));
+  assert.deepEqual(pace.series.map((x) => x.grown), [1590000, 890000]);
   const noBonus = yearPace(months, 2026, { yearGoal: 20000000, bonusYear: 10000000, bonusMonth: 2 });
   assert.equal(noBonus.bonus, 0); // 이미 지난 달이면 더하지 않는다
   const lp = longPace(months, { longGoal: 400000000, longGoalDate: '2030-12' }, ym(2026, 2));

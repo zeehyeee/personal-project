@@ -21,14 +21,14 @@ export function goalStreak(months, goal, k) {
   return n;
 }
 
-// 올해 목표 페이스 (실제 모은 돈 기준)
-// 남은 달은 정기로 모은 월평균으로 잇고, 아직 안 받은 성과급(bonusMonth)은 그 달에 더한다
+// 올해 목표 페이스: 올해 모은 돈 = 올해 순자산이 늘어난 만큼 (달마다 grown 의 합)
+// 남은 달은 성과급 같은 스팟 납입을 뺀 월평균으로 잇고, 아직 안 받은 성과급(bonusMonth)은 그 달에 더한다
 export function yearPace(months, year, settings, upto = Infinity) {
   const flows = allMonths(months).filter((k) => fromYm(k).year === year && k <= upto).map((k) => monthFlow(months, k));
   if (!flows.length) return null;
   const goal = settings.yearGoal || null;
   let cum = 0;
-  const series = flows.map((f) => ({ month: f.month, k: f.k, cum: (cum += f.saved) }));
+  const series = flows.map((f) => ({ month: f.month, k: f.k, grown: f.grown, met: settings.monthGoal ? f.goalDeposit >= settings.monthGoal : null, partial: f.missing.length > 0, cum: (cum += f.grown) }));
   const saved = cum;
   const extra = flows.reduce((s, f) => s + (f.deposit - f.goalDeposit), 0); // 성과급 같은 스팟 납입
   const last = flows.at(-1).month;

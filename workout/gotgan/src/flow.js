@@ -92,6 +92,8 @@ export function monthFlow(months, k) {
     locked: { saved: sum(by('locked'), (a) => a.saved), bal: bal(by('locked')) },
     netWorth: bal(assets),
     netChange: prev ? sum(assets, (a) => a.delta ?? a.saved) : null,
+    // 그달 모은 돈 = 순자산이 늘어난 만큼 (쓴 돈·투자 손익이 다 반영된다). 첫 달은 넣은 돈
+    grown: prev ? sum(assets, (a) => a.delta ?? a.saved) : sum(assets, (a) => a.saved),
     loanBal: loan.length ? bal(loan) : null,
     loanRepaid: sum(loan, (a) => a.repaid),
     sideBal: bal(side),

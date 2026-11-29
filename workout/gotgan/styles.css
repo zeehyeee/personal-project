@@ -358,3 +358,36 @@ main.sub { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .scale { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 6px; font-size: var(--t8); color: var(--muted); }
 .scale span:nth-child(2) { text-align: center; }
 .scale span:last-child { text-align: right; }
+
+/* ── 홈 v4: 숫자와 표 먼저 (기존 곳간 방식) ── */
+.pair { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pair > div + div { padding-left: 14px; border-left: 1px solid var(--line); }
+.pair span, .tri span { display: block; font-size: var(--t8); color: var(--muted); }
+.pair b, .tri b { display: block; margin-top: 2px; font-size: var(--t6); font-weight: 700; }
+.goal-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.goal-pct { font-size: var(--t5); font-weight: 700; color: var(--primary); }
+.tri { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
+.tri > div + div { border-left: 1px solid var(--line); }
+.say { margin: 12px 0 4px; font-size: var(--t6); color: var(--text-2); }
+.ytable { list-style: none; margin: 10px 0 0; padding: 0; }
+.yrow, .yhead { display: grid; grid-template-columns: 44px 1fr 64px 44px; align-items: center; gap: 8px; }
+.yhead { padding: 6px 0; font-size: var(--t8); color: var(--muted); border-bottom: 1px solid var(--line); }
+.yhead span:nth-child(3), .yhead span:nth-child(4) { text-align: right; }
+.yrow { padding: 8px 0; cursor: pointer; }
+.yrow + .yrow { border-top: 1px solid var(--grey-100); }
+.yrow:active { background: var(--grey-50); }
+.ym { font-size: var(--t7); color: var(--grey-600); white-space: nowrap; }
+.ym em { font-style: normal; margin-left: 2px; font-size: 12px; }
+.ybar b { display: block; font-size: var(--t7); font-weight: 600; }
+.ybar i { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: var(--grey-100); overflow: hidden; }
+.ybar u { display: block; height: 100%; border-radius: 3px; background: var(--c-save); text-decoration: none; }
+.yrow:has(.badge.now) .ybar u { background: var(--primary); }
+.yv { font-size: var(--t7); font-weight: 600; text-align: right; white-space: nowrap; }
+.badge { justify-self: end; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.badge.ok { background: #E8F3EC; color: var(--c-save); }
+.badge.no { background: var(--grey-100); color: var(--grey-500); }
+.badge.now { background: var(--primary-50); color: var(--primary); }
+.badge.empty { color: var(--grey-400); }
+.yrow.future { cursor: default; color: var(--grey-300); }
+.yrow.future .ym, .yrow.future .yv, .yrow.future .ybar b { color: var(--grey-300); }
+.yrow.extra { cursor: default; border-top: 1px solid var(--line); margin-top: 4px; }
