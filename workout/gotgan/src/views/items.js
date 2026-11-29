@@ -1,9 +1,9 @@
-// 상세(탭) = 그 달: 달 고르기 → 그달 총 모은 돈(올해 누적 선 · 숫자 · 메모) → 쓴 돈 → 계좌별 잔액(가용 · 장기 · 그 외 저축 · 부채)
+// 상세(탭) = 그 달: 달 고르기 → 그달 총 모은 돈(올해 누적 선 · 숫자 · 메모) → 쓴 돈 → 계좌별 잔액(가용 · 장기 · 그 외 저축). 부채는 홈의 대출에서
 import { monthFlow, allMonths, ym, fromYm, CAT_COLOR, CAT_NAME } from '../flow.js';
 import { emergency } from '../insights.js';
 import { won, signed, esc } from '../fmt.js';
 import { stackBars, lineChart } from '../chart.js';
-import { ICONS, accName } from '../ui.js';
+import { ICONS, accName, whoTag } from '../ui.js';
 import { numbers, monthMemo, outsCard } from './month.js';
 
 const ORDER = ['save', 'stock', 'pension', 'house'];
@@ -32,10 +32,10 @@ function accountRow(state, a, f) {
   ].join('');
   return `<details class="acc">
     <summary><span class="dot" style="background:${a.color || CAT_COLOR[a.cat]}"></span>
-      <span class="name">${esc(accName(a))}${a.who !== 'with' ? `<span class="who">${esc(a.who)}</span>` : ''}<small>${a.color ? '쓰려고 모으는 돈' : CAT_NAME[a.cat]}${ret != null ? ` · 수익률 <span class="${ret >= 0 ? 'up' : 'down'}">${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(1)}%</span>` : ''}</small></span>
+      <span class="name">${esc(accName(a))}${whoTag(a.who)}<small>${a.color ? '쓰려고 모으는 돈' : CAT_NAME[a.cat]}${ret != null ? ` · 수익률 <span class="${ret >= 0 ? 'up' : 'down'}">${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(1)}%</span>` : ''}</small></span>
       <span class="amt">${won(a.bal)}${a.delta ? `<small class="${a.delta > 0 ? 'up' : 'down'}">${signed(a.delta)}</small>` : ''}</span></summary>
     <div class="acc-body">${chart}
-      <ul class="rows recon">${rows}<li class="sum"><span class="name">지금 잔액</span><span class="amt">${won(a.bal)}</span></li></ul></div></details>`;
+      <ul class="rows recon">${rows}</ul></div></details>`;
 }
 
 function group(state, f, g, title, desc) {
@@ -83,8 +83,6 @@ function yearLine(state, f) {
 export function renderItems(state) {
   const { months, settings } = state.model;
   const f = monthFlow(months, state.k);
-  const loan = f.accounts.filter((a) => a.cat === 'loan');
-  const total = settings.totalLoan;
   const yearFlows = allMonths(months).filter((x) => Math.floor(x / 12) === f.year && x <= f.k).map((x) => monthFlow(months, x));
   const ytd = yearFlows.reduce((t, x) => t + x.grown, 0);
   return `${monthStrip(state)}
@@ -101,13 +99,6 @@ export function renderItems(state) {
     ${group(state, f, 'locked', '장기자산', '오래 묶어 두고 키우는 돈')}
     ${f.side.length ? `<div class="grp-head"><b>그 외 저축</b><span class="tag">순자산 미포함</span><span class="muted"></span><span class="grp-sum plain">${won(f.sideBal)}</span></div>
       <section class="card list-card">${f.side.map((a) => accountRow(state, { ...a, cat: 'save', color: 'var(--grey-400)' }, f)).join('')}</section>` : ''}
-    ${loan.length ? `<div class="grp-head"><b>부채</b><span class="tag">순자산 미포함</span><span class="muted"></span><span class="grp-sum down">${won(f.loanBal)}</span></div>
-      <section class="card list-card">${loan.map((a) => `<details class="acc"><summary><span class="dot" style="background:var(--c-loan)"></span>
-        <span class="name">${esc(a.sub)}<small>${total ? `갚은 원금 ${won(total - a.bal)} · ${((total - a.bal) / total * 100).toFixed(1)}%` : '대출'}</small></span>
-        <span class="amt">${won(a.bal)}${a.repaid ? `<small class="up">−${won(a.repaid)}</small>` : ''}</span></summary>
-        <div class="acc-body"><ul class="rows recon">
-          <li><span class="name">지난달 잔액</span><span class="amt">${a.prevBal == null ? '—' : won(a.prevBal)}</span></li>
-          ${a.repaid ? `<li><span class="name">이번 달 갚은 원금</span><span class="amt up">−${won(a.repaid)}</span></li>` : ''}
-          <li class="sum"><span class="name">지금 잔액</span><span class="amt">${won(a.bal)}</span></li></ul></div></details>`).join('')}</section>` : ''}
+
     ${f.missing.length ? '' : `<button class="more" style="background:var(--surface);margin-top:16px" data-action="open-report" data-k="${f.k}">${f.month}월 리포트 보기 ${ICONS.chev}</button>`}`;
 }

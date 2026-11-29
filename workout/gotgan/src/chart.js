@@ -73,9 +73,9 @@ export function flowBars(flows, { selectedK = null, issues = new Map() } = {}) {
     const issue = issues.get(f.k);
     if (issue) g += `<text x="${cx}" y="${Math.min(y0 - h1 - h2, y0 - f.saved * scale) - 8}" text-anchor="middle" font-size="13">${issue.emoji}</text>`;
     g += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="${on ? 'var(--primary)' : 'var(--grey-500)'}" font-weight="${on ? 700 : 400}">${label(f, i)}</text>`;
-    // 막대 위 금액: 누르면 보인다 (고른 달은 처음부터)
+    // 막대 위 금액: 누른 막대만
     if (tips) g += `<text class="tip" x="${Math.min(W - 24, Math.max(24, cx))}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${won(vals[i].reduce((s2, [v]) => s2 + v, 0))}</text>`;
-    return `<g class="col${tips ? ' tipcol' : ''}${tips && on ? ' on' : ''}" data-k="${f.k}">${g}</g>`;
+    return `<g class="col${tips ? ' tipcol' : ''}" data-k="${f.k}">${g}</g>`;
   }).join('');
   const line = pts.length > 1 ? `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="var(--grey-900)" stroke-width="1.5" stroke-linejoin="round" opacity=".75"/>` : '';
   const dots = pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="var(--grey-900)" stroke-width="1.6"/>`).join('');
@@ -107,9 +107,9 @@ export function stackBars(flows, parts, { selectedK = null, tips = false, showMa
       g += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${h}" fill="${color}" rx="3"/>`;
     }
     g += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="${on ? 'var(--primary)' : 'var(--grey-500)'}" font-weight="${on ? 700 : 400}">${label(f, i)}</text>`;
-    // 막대 위 금액: 누르면 보인다 (고른 달은 처음부터)
+    // 막대 위 금액: 누른 막대만
     if (tips) g += `<text class="tip" x="${Math.min(W - 24, Math.max(24, cx))}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${won(vals[i].reduce((s2, [v]) => s2 + v, 0))}</text>`;
-    return `<g class="col${tips ? ' tipcol' : ''}${tips && on ? ' on' : ''}" data-k="${f.k}">${g}</g>`;
+    return `<g class="col${tips ? ' tipcol' : ''}" data-k="${f.k}">${g}</g>`;
   }).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--grey-200)"/>${cols}
     ${showMax && !tips ? `<text x="2" y="10" font-size="10" fill="var(--grey-500)">${won(max)}</text>` : ''}</svg>`;

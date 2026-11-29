@@ -11,7 +11,7 @@ import { renderItems } from './views/items.js';
 import { renderCheck } from './views/check.js';
 import { renderSettings } from './views/settings.js';
 import { investSummary } from './insights.js';
-import { ICONS } from './ui.js';
+import { ICONS, setWhoOrder } from './ui.js';
 import { esc } from './fmt.js';
 
 const URL_KEY = 'gotgan2:url';
@@ -73,6 +73,7 @@ function demoData() {
 function setData(data, { keep = false } = {}) {
   state.data = data;
   state.model = { ...data, months: indexMonths(data.entries) };
+  setWhoOrder(data.entries.map((e) => e.who));
   const ks = allMonths(state.model.months);
   if (!ks.length) { state.k = null; return; }
   if (!keep || state.k == null || !ks.includes(state.k)) state.k = ks.at(-1);

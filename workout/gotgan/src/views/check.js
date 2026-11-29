@@ -2,7 +2,7 @@
 import { fromYm, allMonths } from '../flow.js';
 import { investCheck, investSummary, emergency, limits } from '../insights.js';
 import { won, signed, esc } from '../fmt.js';
-import { ICONS, ring } from '../ui.js';
+import { ICONS, ring, accName, whoTag } from '../ui.js';
 
 const COLOR = { stock: 'var(--c-stock)', save: 'var(--c-save)', pension: 'var(--c-pension)' };
 
@@ -42,7 +42,7 @@ export function renderCheck(state) {
     <section class="card">
       <div class="card-head"><h2>수익률</h2><span>원금 대비</span></div>
       ${c.accounts.length ? `<ul class="rows">${c.accounts.map((a) => `<li><span class="dot" style="background:${COLOR[a.cat]}"></span>
-          <span class="name">${esc(a.sub)}${a.who !== 'with' ? `<span class="who">${esc(a.who)}</span>` : ''}<small>원금 ${won(a.principal)}</small></span>
+          <span class="name">${esc(accName(a))}${whoTag(a.who)}<small>원금 ${won(a.principal)}</small></span>
           <span class="amt">${won(a.bal)}<small class="${a.ret >= 0 ? 'up' : 'down'}">${pctTxt(a.ret)}</small></span></li>`).join('')}</ul>
           ${c.stockRet != null ? `<p class="list-note" style="margin-top:8px">주식 전체 수익률 <b class="${c.stockRet >= 0 ? 'up' : 'down'}">${pctTxt(c.stockRet)}</b></p>` : ''}`
         : '<p class="empty-note">시트 주식·연금 행에 원금누계가 있으면 수익률이 보여요</p>'}

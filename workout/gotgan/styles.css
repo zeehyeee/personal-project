@@ -521,3 +521,10 @@ div.memo-box { display: block; }
 .recon { margin-top: 6px; }
 .recon li.sum { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 .recon li.sum .name, .recon li.sum .amt { color: var(--text); font-weight: 700; font-size: var(--t6); }
+
+/* 주체 꼬리표 색: 함께 = 회색, 사람마다 다른 색 */
+.who.who-a { background: #E8F1FE; color: #2F6BD8; }
+.who.who-b { background: #FCEBF2; color: #C2407A; }
+.who.who-c { background: #E9F7EF; color: #1E8A55; }
+.who.who-d { background: #F3EEFD; color: #7A4FD1; }
+.list-card .outs2 { padding: 4px 0; }

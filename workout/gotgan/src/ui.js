@@ -47,8 +47,17 @@ export function ring(p, icon, color = 'var(--primary)') {
   return `<span class="gring" style="--c:${color}"><svg viewBox="0 0 56 56"><circle class="track" cx="28" cy="28" r="${r}"/>${v > 0 && v < 1 ? `<circle class="arc" cx="28" cy="28" r="${r}" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}"/>` : ''}</svg><span class="gicon">${icon}</span></span>`;
 }
 
-// 주체(지혜·성준)를 꼬리표로 따로 보여줄 때는 이름 속 괄호는 뺀다: "주식 (지혜)" → "주식"
+// 주체 꼬리표: 함께(회색) · 사람마다 다른 색. 꼬리표가 있으니 이름 속 괄호((함께)·(지혜))는 뺀다
+const WHO_COLORS = ['who-a', 'who-b', 'who-c', 'who-d'];
+let whoSeen = [];
+// 데이터에 나오는 사람들을 이름순으로 정해 두면 어느 화면에서든 같은 색
+export function setWhoOrder(names) { whoSeen = [...new Set(names)].filter((n) => n && n !== 'with' && n !== '함께').sort(); }
+export function whoTag(who) {
+  if (!who || who === 'with' || who === '함께') return '<span class="who">함께</span>';
+  if (!whoSeen.includes(who)) whoSeen.push(who);
+  return `<span class="who ${WHO_COLORS[whoSeen.indexOf(who) % WHO_COLORS.length]}">${esc(who)}</span>`;
+}
 export function accName(a) {
-  if (!a.who || a.who === 'with') return a.sub;
-  return a.sub.replace(new RegExp(`\\s*\\(${a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`), '').trim() || a.sub;
+  const who = !a.who || a.who === 'with' ? '함께' : a.who;
+  return a.sub.replace(new RegExp(`\\s*\\(${who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`), '').trim() || a.sub;
 }

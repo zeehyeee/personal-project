@@ -1,7 +1,7 @@
 // 그 달 조각들 (상세 탭에서 쓴다): 숫자 세 줄, 이번 달 메모, 쓴 돈과 사유
 import { reasonOf, reasonKey, issueOf, ISSUE_KEY } from '../flow.js';
 import { won, signed, esc } from '../fmt.js';
-import { ICONS, accName } from '../ui.js';
+import { ICONS, accName, whoTag } from '../ui.js';
 
 export const REASON_CHIPS = ['병원비', '여행', '경조사', '집', '차', '선물', '세금'];
 
@@ -47,13 +47,14 @@ export function outsCard(state, f) {
     const key = reasonKey(a.sub);
     const reason = reasonOf(state.model.memos, f, a);
     return `<li class="out2">
-      <div class="out2-head"><b>${esc(accName(a))}</b>${a.who !== 'with' ? `<span class="who">${esc(a.who)}</span>` : ''}<span class="out2-amt">−${won(a.spent)}</span></div>
+      <div class="out2-head"><b>${esc(accName(a))}</b>${whoTag(a.who)}<span class="out2-amt">−${won(a.spent)}</span></div>
       ${state.editing === key ? editor(key, reason, '무슨 일이었나요?', { full: true })
         : `<button class="out2-why" data-action="edit" data-key="${esc(key)}"><span class="${reason ? '' : 'ph'}">${reason ? esc(reason) : '사유'}</span><span class="pen">${ICONS.pencil}</span></button>`}
       ${saveState(state, f, key, true)}
     </li>`;
   }).join('');
-  return `<section class="card"><div class="card-head"><h2>쓴 돈</h2><span>${won(f.spent)}</span></div><ul class="outs2">${items}</ul></section>`;
+  return `<div class="grp-head"><b>쓴 돈</b><span class="muted">이번 달 꺼낸 돈과 사유</span><span class="grp-sum down">−${won(f.spent)}</span></div>
+    <section class="card list-card"><ul class="outs2">${items}</ul></section>`;
 }
 
 export function monthTitle(f) {
