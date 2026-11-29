@@ -1,6 +1,5 @@
 // 상세(탭) = 그 달: 달 고르기 → 그달 총 모은 돈(올해 누적 선 · 숫자 · 메모) → 쓴 돈 → 계좌별 잔액(가용 · 장기 · 그 외 저축). 부채는 홈의 대출에서
 import { monthFlow, allMonths, ym, fromYm, CAT_COLOR, CAT_NAME } from '../flow.js';
-import { emergency } from '../insights.js';
 import { bigWon, won, signed, esc } from '../fmt.js';
 import { stackBars, monthBars } from '../chart.js';
 import { ICONS, accName, whoTag } from '../ui.js';
@@ -48,10 +47,9 @@ function group(state, f, g, title, desc) {
   const list = f.accounts.filter((a) => a.group === g).sort((a, b) => ORDER.indexOf(a.cat) - ORDER.indexOf(b.cat) || b.bal - a.bal);
   if (!list.length) return '';
   const sum = list.reduce((s, a) => s + a.bal, 0);
-  const em = g === 'liquid' ? emergency(f, state.model.settings) : null;
   return `<div class="grp-head"><b>${title}</b></div>
     <section class="card list-card">${blockHead(won(sum), `${desc} · ${list.length}개`)}${list.map((a) => accountRow(state, a, f)).join('')}
-    ${em?.months != null ? `<p class="list-note">비상금은 필수 고정지출 ${won(em.fixed)} 기준 <b>${em.months.toFixed(1)}개월치</b>예요</p>` : ''}</section>`;
+</section>`;
 }
 
 // 달 고르기 줄: 달마다 총 모은 돈을 작게
@@ -64,12 +62,14 @@ function monthStrip(state) {
   }).join('')}</div>`;
 }
 
-// 올해 달마다 총 모은 돈 막대 + 월 목표(monthGoal) 점선: 어느 달이 목표를 넘었는지. 올해 누적은 홈에
+// 올해 달마다 모은 돈(위)·쓴 돈(아래) 막대 + 총 모은 돈 점 + 월 목표 점선. 올해 누적은 홈에
 function yearBars(state, f) {
   const { months, settings } = state.model;
   const items = Array.from({ length: 12 }, (_, i) => {
     const k = ym(f.year, i + 1);
-    return months.has(k) ? { k, v: monthFlow(months, k).grown } : null;
+    if (!months.has(k)) return null;
+    const x = monthFlow(months, k);
+    return { k, dep: x.deposit, spent: x.spent, grown: x.grown };
   });
   return monthBars(items, { selectedK: f.k, goal: settings.monthGoal || null });
 }
@@ -85,7 +85,7 @@ export function renderItems(state) {
       <div class="eyebrow">${f.month}월 총 모은 돈 <span>올해 누적 ${won(ytd)}</span></div>
       <div class="big ${f.grown < 0 ? 'down' : ''}">${bigWon(signed(f.grown))}</div>
       <div class="ytd">${yearBars(state, f)}</div>
-      ${settings.monthGoal ? `<div class="legend"><span><i class="ldash"></i>월 목표 ${won(settings.monthGoal)}</span></div>` : ''}
+      <div class="legend"><span><i class="lsq" style="background:var(--primary)"></i>모은 돈</span><span><i class="lsq" style="background:var(--grey-400)"></i>쓴 돈</span><span><i class="ldot" style="background:var(--grey-900)"></i>총 모은 돈</span>${settings.monthGoal ? `<span><i class="ldash"></i>월 목표 ${won(settings.monthGoal)}</span>` : ''}</div>
       ${numbers(f)}
       ${monthMemo(state, f)}
     </section>
