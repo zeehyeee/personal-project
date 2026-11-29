@@ -9,8 +9,8 @@ const pctTxt = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
 
 function todoCard(state) {
   const list = todos(state.model, state.k);
-  if (!list.length) return '<section class="card"><div class="card-head"><span class="label">지금 손볼 것</span></div><p class="empty-note">지금은 손볼 게 없어요</p></section>';
-  return `<section class="card"><div class="card-head"><span class="label">지금 손볼 것</span><span>${list.length}개</span></div>
+  if (!list.length) return '<section class="card"><div class="eyebrow">지금 손볼 것</div><p class="empty-note">지금은 손볼 게 없어요</p></section>';
+  return `<section class="card"><div class="eyebrow">지금 손볼 것 <span>${list.length}개</span></div>
     <ul class="todos">${list.map((t) => `<li${t.action ? ` data-action="${t.action}" data-k="${state.k}" class="go"` : ''}><span class="e">${t.emoji}</span>
       <span class="t"><b>${esc(t.text)}</b>${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</span>${t.action ? `<span class="chev">${ICONS.chev}</span>` : ''}</li>`).join('')}</ul></section>`;
 }
@@ -29,7 +29,8 @@ function investCard(c) {
       ${accs.length ? `<p class="grp" style="margin-top:18px">원금 대비 수익률</p><ul class="rows">${accs.map((a) => `<li><span class="dot" style="background:${COLOR[a.cat]}"></span>
           <span class="name">${esc(accName(a))}${whoTag(a.who)}<small>원금 ${won(a.principal)}</small></span>
           <span class="amt">${won(a.bal)}<small class="${a.ret >= 0 ? 'up' : 'down'}">${pctTxt(a.ret)}</small></span></li>`).join('')}</ul>` : ''}
-      <div class="metrics">${c.gains.map((g) => `<div><div class="mval ${g.gain > 0 ? 'up' : g.gain < 0 ? 'down' : ''}">${signed(g.gain)}</div><span class="mlabel">최근 ${g.n}개월 투자 수익</span></div>`).join('')}</div>
+      <p class="grp" style="margin-top:18px">투자 수익</p>
+      <div class="metrics">${c.gains.map((g) => `<div><div class="mval ${g.gain > 0 ? 'up' : g.gain < 0 ? 'down' : ''}">${signed(g.gain)}</div><span class="mlabel">최근 ${g.n}개월</span></div>`).join('')}</div>
     </section>`;
 }
 

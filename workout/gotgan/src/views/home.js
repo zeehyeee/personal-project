@@ -2,8 +2,8 @@
 // ① 순자산 ② 올해 총 모은 돈(목표 진행) ③ 펼치기: 장기 목표 트래킹(연간 추이) · 지금 자산 · 대출
 import { monthFlow, allMonths } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
-import { won, signed, pct, esc } from '../fmt.js';
-import { ICONS, fold } from '../ui.js';
+import { won, signed, pct, esc, bigWon } from '../fmt.js';
+import { ICONS, fold, acorn } from '../ui.js';
 import { donut } from '../chart.js';
 import { goalFold } from './trend.js';
 import { CAT_COLOR, CAT_NAME } from '../flow.js';
@@ -14,11 +14,25 @@ function inputCheck(f) {
   return `<div class="status"><span>✍️ <b>${f.month}월</b> ${total}개 중 ${total - f.missing.length}개 입력됨 · ${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''} 남음</span></div>`;
 }
 
-function worthCard(state, f, p) {
-  return `<section class="card">
-    <div class="card-head"><span class="label">순자산</span><span>${f.month}월 기준</span></div>
-    <div class="big">${won(f.netWorth)}</div>
-    <div class="sub-line">${f.netChange != null ? `지난달보다 <b class="${f.netChange >= 0 ? 'up' : 'down'}">${signed(f.netChange)}</b>` : '기록 첫 달'}</div>
+// 다람쥐 말풍선: 숫자는 카드가 말하고, 말풍선은 기분만 (숫자 반복 없이)
+function petLine(f) {
+  if (f.netChange == null) return '곳간 열었어요';
+  if (f.netChange >= 3e6) return '도토리 가득!';
+  if (f.netChange > 0) return '도토리 주데염';
+  return '이번 달은 쉬어가요';
+}
+
+// 순자산 = 히어로: 곳간 색 바탕 + 다람쥐. 라벨 · 큰 숫자 · 지난달 대비 · 가용/장기
+function worthCard(state, f) {
+  return `<section class="card hero">
+    <div class="hero-top">
+      <div class="hero-main">
+        <div class="eyebrow">순자산 <span>${f.month}월 기준</span></div>
+        <div class="big">${bigWon(won(f.netWorth))}</div>
+        ${f.netChange != null ? `<span class="chg ${f.netChange >= 0 ? 'up' : 'down'}">${f.netChange >= 0 ? '▲' : '▼'} 지난달보다 ${won(Math.abs(f.netChange))}</span>` : '<span class="chg">기록 첫 달</span>'}
+      </div>
+      <div class="pet"><span class="bubble">${petLine(f)}</span><span class="pet-face" aria-hidden="true">🐿️</span></div>
+    </div>
     <div class="pair">
       <div><span>가용자산</span><b>${won(f.liquid.bal)}</b></div>
       <div><span>장기자산</span><b>${won(f.locked.bal)}</b></div>
@@ -38,17 +52,19 @@ function yearCard(state, f, p) {
   const spent = sum((x) => x.spent);
   const gain = sum((x) => x.profit);
   const row = (color, name, value, vcls = '') => `<li><span class="sw" style="background:${color}"></span><span class="n">${name}</span><b class="${vcls}">${value}</b></li>`;
+  const done = goal && p.saved >= goal;
+  const fill = goal ? Math.max(0, Math.min(100, pct(p.saved, goal))) : 0;
   return `<section class="card">
-    <div class="card-head"><span class="label">${f.year}년 총 모은 돈</span>${goal ? `<span>목표 ${won(goal)} · <b class="pct">${pct(p.saved, goal)}%</b></span>` : ''}</div>
-    <div class="big">${won(p.saved)}</div>
-    ${goal ? `<div class="sub-line">${p.saved >= goal ? '목표를 넘었어요' : `목표까지 <b>${won(p.left)}</b>`}</div>
-      <div class="gbar"><i style="width:${Math.max(0, Math.min(100, pct(p.saved, goal)))}%"></i></div>` : ''}
+    <div class="eyebrow">${f.year}년 총 모은 돈${goal ? ` <span>목표 ${won(goal)}</span>` : ''}</div>
+    <div class="big">${bigWon(won(p.saved))}${goal ? `<span class="big-pct">${pct(p.saved, goal)}%</span>` : ''}</div>
+    ${goal ? `<div class="track${done ? ' done' : ''}"><i style="width:${fill}%"><span class="runner">${acorn('full')}</span></i><span class="flag" aria-hidden="true">🏆</span></div>
+      <div class="track-cap"><span>${done ? '목표를 넘었어요' : `목표까지 <b>${won(p.left)}</b>`}</span></div>` : ''}
     <ul class="glegend">
       ${row('var(--c-save)', '모은 돈', won(dep))}
       ${row('var(--c-stock)', '투자 수익', gain ? signed(gain) : '0', gain > 0 ? 'up' : gain < 0 ? 'down' : '')}
       ${row('var(--down)', '쓴 돈', spent ? `−${won(spent)}` : '0', spent ? 'down' : '')}
     </ul>
-    ${goal ? `<p class="say-box">${p.saved >= goal ? '🎉' : '🗓️'} ${paceText(p)}</p>` : ''}
+    ${goal ? `<p class="say-box">${paceText(p)}</p>` : ''}
   </section>`;
 }
 
@@ -115,5 +131,5 @@ export function renderHome(state) {
   const f = monthFlow(state.model.months, latest);
   const p = yearPace(state.model.months, f.year, state.model.settings, latest);
   // 보는 카드 → 펼치기 → 이동하기 순서 (섞이지 않게)
-  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${goalFold(state)}${assetsFold(state, f)}${loanCard(state, f)}`;
+  return `${inputCheck(f)}${worthCard(state, f)}${yearCard(state, f, p)}${goalFold(state)}${assetsFold(state, f)}${loanCard(state, f)}`;
 }

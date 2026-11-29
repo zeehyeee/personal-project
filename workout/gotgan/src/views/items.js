@@ -1,7 +1,7 @@
 // 상세(탭) = 그 달: 달 고르기 → 그달 총 모은 돈(올해 누적 선 · 숫자 · 메모) → 쓴 돈 → 계좌별 잔액(가용 · 장기 · 그 외 저축). 부채는 홈의 대출에서
 import { monthFlow, allMonths, ym, fromYm, CAT_COLOR, CAT_NAME } from '../flow.js';
 import { emergency } from '../insights.js';
-import { won, signed, esc } from '../fmt.js';
+import { bigWon, won, signed, esc } from '../fmt.js';
 import { stackBars, lineChart } from '../chart.js';
 import { ICONS, accName, whoTag } from '../ui.js';
 import { numbers, monthMemo, outsCard } from './month.js';
@@ -88,8 +88,8 @@ export function renderItems(state) {
   return `${monthStrip(state)}
     ${f.missing.length ? `<div class="status"><span>${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''}는 아직 입력 전이에요</span></div>` : ''}
     <section class="card">
-      <div class="card-head"><span class="label">${f.month}월 총 모은 돈</span><span>올해 누적 ${won(ytd)}</span></div>
-      <div class="big ${f.grown < 0 ? 'down' : ''}">${signed(f.grown)}</div>
+      <div class="eyebrow">${f.month}월 총 모은 돈 <span>올해 누적 ${won(ytd)}</span></div>
+      <div class="big ${f.grown < 0 ? 'down' : ''}">${bigWon(signed(f.grown))}</div>
       <div class="ytd">${yearLine(state, f)}</div>
       ${numbers(f)}
       ${monthMemo(state, f)}

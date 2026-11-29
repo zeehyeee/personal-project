@@ -12,3 +12,8 @@ export function won(n, { sign = false } = {}) {
 export const signed = (n) => won(n, { sign: true });
 export const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// 큰 숫자: 숫자는 크게, 단위(억·만·원)는 작게 — "3.91억" → 3.91<small>억</small>
+export function bigWon(text) {
+  const m = String(text).match(/^(.*?)([억만원]|개월치)$/);
+  return m ? `${esc(m[1])}<small class="u">${m[2]}</small>` : esc(text);
+}

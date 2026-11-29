@@ -1,19 +1,20 @@
-/* 바다네 곳간 v2: 바탕·글꼴·크기 단계는 바다네 체육관(토스 톤)과 같게, 포인트 색은 곳간의 주황·도토리.
+/* 바다네 곳간 v2: 구조·글꼴은 체육관(토스 톤), 색과 개성은 기존 곳간(따뜻한 베이지 · 주황 · 다람쥐와 도토리).
    색·크기는 모두 이 변수로만 쓴다. */
 :root {
-  --grey-50: #f9fafb;
-  --grey-100: #f2f4f6;
-  --grey-200: #e5e8eb;
-  --grey-300: #d1d6db;
-  --grey-400: #b0b8c1;
-  --grey-500: #8b95a1;
-  --grey-600: #6b7684;
-  --grey-700: #4e5968;
-  --grey-800: #333d4b;
-  --grey-900: #191f28;
+  /* 회색은 기존 곳간의 따뜻한 회갈색 */
+  --grey-50: #F4EFE7;
+  --grey-100: #EDE7DD;
+  --grey-200: #E2DBD0;
+  --grey-300: #CFC6B9;
+  --grey-400: #B5AB9E;
+  --grey-500: #8C8070;
+  --grey-600: #6F6455;
+  --grey-700: #4A4238;
+  --grey-800: #2E2820;
+  --grey-900: #1E1A14;
 
-  --bg: var(--grey-100);
-  --surface: #fff;
+  --bg: #F0EBE1;
+  --surface: #FBF8F3;
   --text: var(--grey-900);
   --text-2: var(--grey-700);
   --muted: var(--grey-500);
@@ -33,9 +34,9 @@
   --c-loan: #8C8070;
 
   /* 의미 색 */
-  --up: #0b9d58;
-  --down: #f04452;
-  --down-50: #FEECEC;
+  --up: #2F8A5B;
+  --down: #D2453A;
+  --down-50: #FBE9E6;
   --plan: #E3A21A;
   --plan-50: #FFF4D6;
 
@@ -552,3 +553,84 @@ div.memo-box { display: block; }
 
 .nums-sub .n small { display: block; margin-top: 1px; font-size: var(--t8); color: var(--muted); }
 .nums-sub li { align-items: center; }
+
+/* ── v10 디자인: 기존 곳간의 결 — 따뜻한 바탕, 글자 3단계, 다람쥐·도토리 ──
+   글자 단계: ① 큰 숫자(34, 단위는 작게) ② 카드 라벨·줄 숫자(15) ③ 보조(12~13, 회갈색)
+   카드 밖 묶음 이름은 작은 대문자 라벨 하나로 통일 */
+.card, .fold { border: 1px solid rgba(60,45,20,.07); box-shadow: 0 1px 2px rgba(60,45,20,.04), 0 4px 16px rgba(60,45,20,.05); border-radius: 22px; }
+.card.list-card { padding: 4px 18px; }
+.header { background: var(--bg); }
+.header h1 { font-size: 20px; letter-spacing: -0.3px; }
+.tabbar { background: rgba(251,248,243,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top-color: rgba(60,45,20,.08); }
+.tab[aria-selected="true"] { color: var(--primary); font-weight: 700; }
+
+.eyebrow { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: var(--t7); font-weight: 700; color: var(--grey-600); letter-spacing: -0.1px; }
+.eyebrow span { margin-left: auto; font-weight: 500; color: var(--grey-500); }
+.big { font-size: 34px; font-weight: 800; letter-spacing: -1.4px; line-height: 1.15; }
+.big .u, .big .big-unit { margin-left: 1px; font-size: 20px; font-weight: 700; letter-spacing: -0.4px; color: inherit; }
+.big .big-unit { color: var(--grey-600); }
+.big.down { color: var(--down); }
+.big-pct { margin-left: 10px; font-size: var(--t6); font-weight: 700; letter-spacing: 0; color: var(--primary); vertical-align: 6px; padding: 3px 8px; border-radius: 999px; background: var(--primary-50); }
+
+/* 순자산 히어로 */
+.card.hero { position: relative; overflow: hidden; background: linear-gradient(150deg, #FFF4E4 0%, #FFE7CC 55%, #FFDCC8 100%); border-color: rgba(212,96,26,.14); box-shadow: 0 6px 24px rgba(212,96,26,.14), 0 1px 4px rgba(212,96,26,.08); }
+.card.hero::before { content: ''; position: absolute; top: -50px; right: -40px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(255,205,120,.35), transparent 70%); pointer-events: none; }
+.hero .eyebrow { color: var(--primary); }
+.hero .eyebrow span { margin-left: 0; color: rgba(140,90,50,.7); }
+.hero-top { position: relative; display: flex; align-items: flex-start; gap: 8px; }
+.hero-main { flex: 1; min-width: 0; }
+.chg { display: inline-flex; margin-top: 8px; padding: 3px 9px; border-radius: 999px; font-size: var(--t8); font-weight: 700; background: rgba(60,45,20,.07); color: var(--grey-600); }
+.chg.up { background: rgba(47,138,91,.13); color: var(--up); }
+.chg.down { background: rgba(210,69,58,.12); color: var(--down); }
+.pet { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 2px; }
+.bubble { position: relative; padding: 4px 9px; border-radius: 10px; background: #fff; border: 1.5px solid rgba(212,96,26,.22); font-size: 11px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 8px; height: 8px; transform: translateX(-50%) rotate(45deg); background: #fff; border-right: 1.5px solid rgba(212,96,26,.22); border-bottom: 1.5px solid rgba(212,96,26,.22); }
+.pet-face { font-size: 40px; line-height: 1; animation: bob 2.4s ease-in-out infinite; }
+.hero .pair { position: relative; border-top-color: rgba(212,96,26,.15); }
+.hero .pair > div + div { border-left-color: rgba(212,96,26,.15); }
+.pair span { font-size: var(--t8); color: var(--grey-500); }
+.pair b { font-size: var(--t5); letter-spacing: -0.3px; }
+
+/* 올해 목표: 도토리가 굴러가는 막대 */
+.track { position: relative; height: 10px; margin: 18px 22px 0 0; border-radius: 5px; background: var(--primary-50); }
+.track > i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--primary); }
+.track.done > i { background: var(--up); }
+.track .runner { position: absolute; right: -13px; top: 50%; width: 26px; height: 26px; transform: translateY(-62%); }
+.track .runner svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(60,45,20,.25)); }
+.track .flag { position: absolute; right: -22px; top: 50%; transform: translateY(-55%); font-size: 15px; }
+.track-cap { display: flex; justify-content: flex-end; margin-top: 8px; font-size: var(--t8); color: var(--grey-500); }
+.track-cap b { color: var(--text); font-weight: 700; }
+.glegend { margin-top: 16px; }
+.glegend li { font-size: var(--t6); }
+.say-box { padding: 12px 14px; border-radius: 14px; background: var(--grey-50); font-size: var(--t7); line-height: 1.55; color: var(--grey-700); }
+
+/* 카드 밖 묶음 이름: 작은 라벨 하나 + 오른쪽 합계 */
+.grp-head { margin: 22px 6px 8px; align-items: center; }
+.grp-head b { font-size: var(--t7); font-weight: 700; color: var(--grey-600); letter-spacing: 0.2px; }
+.grp-head .muted { font-size: var(--t8); color: var(--grey-400); }
+.grp-sum { font-size: var(--t6); }
+.grp { font-size: var(--t8); font-weight: 700; color: var(--grey-500); letter-spacing: 0.2px; }
+
+/* 펼치기 제목 */
+.fold > summary { padding: 17px 20px; }
+.fold > summary h2 { font-size: var(--t6); font-weight: 700; }
+.fold > summary .sum { font-size: var(--t8); color: var(--grey-500); }
+
+/* 달 고르기: 고른 달은 곳간 주황 */
+.mchip { border: 1.5px solid transparent; box-shadow: 0 1px 2px rgba(60,45,20,.05); }
+.mchip[aria-pressed="true"] { background: var(--primary-50); border-color: rgba(212,96,26,.4); }
+.mchip[aria-pressed="true"] b { color: var(--primary); font-weight: 700; }
+.mchip[aria-pressed="true"] small { color: rgba(212,96,26,.75); }
+
+/* 숫자 줄 · 계좌 줄 */
+.nums li, .acc > summary, .acc-static { font-size: var(--t6); }
+.acc .name small, .acc-static .name small, .rows .name small { color: var(--grey-500); }
+.who { font-weight: 600; }
+
+/* 점검 */
+.todos .e { background: var(--primary-50); }
+.todos .t b { font-size: var(--t6); }
+.mval { font-size: var(--t6); }
+.metrics { margin-top: 8px; padding-top: 12px; }
+.nav b { font-size: var(--t6); }
+.more.primary { box-shadow: 0 4px 14px rgba(212,96,26,.25); }
