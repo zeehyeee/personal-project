@@ -74,7 +74,7 @@ function navCard(state, f) {
   const seen = state.reportSeen === String(f.k);
   return `<section class="card list-card nav-list">
     <button class="nav-row" data-action="open-month" data-k="${f.k}"><span class="ic">📅</span>
-      <span><b>${f.month}월 상세</b><small>순자산 ${f.netChange != null ? signed(f.netChange) : won(f.grown)} · 모은 돈 ${won(f.deposit)}${f.spent ? ` · 쓴 돈 ${won(f.spent)}` : ''}</small></span><span class="chev">${ICONS.chev}</span></button>
+      <span><b>${f.month}월 돌아보기</b><small>순자산 ${f.netChange != null ? signed(f.netChange) : won(f.grown)} · 모은 돈 ${won(f.deposit)}${f.spent ? ` · 쓴 돈 ${won(f.spent)}` : ''}</small></span><span class="chev">${ICONS.chev}</span></button>
     ${f.missing.length ? '' : `<button class="nav-row" data-action="open-report" data-k="${f.k}"><span class="ic">🐿️</span>
       <span><b>${f.month}월 리포트${seen ? '' : ' <i class="new-dot"></i>'}</b><small>잘한 점 · 살펴볼 점 · 다음 달 제안</small></span><span class="chev">${ICONS.chev}</span></button>`}
   </section>`;

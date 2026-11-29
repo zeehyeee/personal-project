@@ -1,4 +1,4 @@
-// 항목: 가용자산 · 장기자산 · 부채 · 따로 보는 통장(여행). 계좌를 펼치면 그 계좌 12개월 추이
+// 상세(탭): 가용자산 · 장기자산 · 부채 · 따로 보는 통장(여행). 계좌를 펼치면 그 계좌 12개월 추이
 import { monthFlow, allMonths, fromYm, CAT_COLOR, CAT_NAME } from '../flow.js';
 import { emergency } from '../insights.js';
 import { won, signed, pct, esc } from '../fmt.js';

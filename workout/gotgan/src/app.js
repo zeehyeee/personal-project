@@ -18,7 +18,7 @@ const URL_KEY = 'gotgan2:url';
 const OLD_KEY = 'gotgan2:old';
 const CACHE_KEY = 'gotgan2:cache';
 const SEEN_KEY = 'gotgan2:report-seen';
-const TABS = [['home', '홈', ICONS.home], ['trend', '추이', ICONS.trend], ['items', '항목', ICONS.assets], ['check', '점검', ICONS.check]];
+const TABS = [['home', '홈', ICONS.home], ['items', '상세', ICONS.assets], ['trend', '추이', ICONS.trend], ['check', '점검', ICONS.check]];
 const root = document.getElementById('app');
 
 const store = {
