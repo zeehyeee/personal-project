@@ -451,3 +451,26 @@ main.sub { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .bridge-labels { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; text-align: center; font-size: var(--t7); color: var(--text-2); }
 .bridge-labels b { color: var(--text); }
 .say-box { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--grey-50); font-size: var(--t6); color: var(--text-2); line-height: 1.5; }
+
+/* ── v8: 같은 레벨 카드, 단색 막대, 계산식 줄, 달 고르기 ── */
+.card-head .label { font-size: var(--t6); color: var(--grey-600); }
+.card-head .pct { color: var(--primary); font-weight: 700; }
+.gbar { height: 10px; margin: 14px 0 4px; border-radius: 5px; background: var(--grey-100); }
+.gbar i { border-radius: 5px; background: var(--primary); }
+.glegend { margin-top: 14px; border-top: 1px solid var(--line); }
+.say-box { margin-top: 14px; }
+.eqs { list-style: none; margin: 16px 0 0; padding: 0; }
+.eq { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; }
+.eq-n { font-size: var(--t7); color: var(--text-2); }
+.eq-bar { height: 8px; border-radius: 4px; background: var(--grey-100); overflow: hidden; }
+.eq-bar i { display: block; height: 100%; border-radius: 4px; }
+.eq-v { min-width: 72px; text-align: right; font-size: var(--t6); font-weight: 700; white-space: nowrap; }
+.eq.total { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.eq.total .eq-n { color: var(--text); font-weight: 700; }
+.month-strip { gap: 6px; margin-bottom: 12px; }
+.mchip { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 64px; padding: 8px 10px; border-radius: 12px; background: var(--surface); }
+.mchip b { font-size: var(--t7); font-weight: 600; color: var(--grey-700); white-space: nowrap; }
+.mchip small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.mchip[aria-pressed="true"] { background: var(--grey-800); }
+.mchip[aria-pressed="true"] b { color: #fff; }
+.mchip[aria-pressed="true"] small { color: var(--grey-300); }

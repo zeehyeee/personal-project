@@ -1,7 +1,6 @@
-// 홈: 기존 곳간처럼 숫자와 표 먼저. 카드 하나에 질문 하나
-// ① 순자산 얼마? ② 올해 목표까지 얼마? (월별 누적 표) ③ 이번 달은? ④ 2030년까지 ⑤ 대출 ⑥ 리포트
-// 모은 돈 = 순자산이 늘어난 만큼 (쓴 돈이 자연히 빠진다)
-import { monthFlow, allMonths, issueOf, emojiFor } from '../flow.js';
+// 홈 = 한 해의 내용. 달 내용(돌아보기·리포트)은 상세 탭에
+// ① 순자산 ② 올해 총 모은 돈(목표 진행) ③ 펼치기: 2030년 목표 · 대출
+import { monthFlow, allMonths } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
 import { won, signed, pct, esc } from '../fmt.js';
 import { ICONS, fold } from '../ui.js';
@@ -14,9 +13,9 @@ function inputCheck(f) {
 
 function worthCard(state, f, p) {
   return `<section class="card">
-    <div class="label">순자산</div>
+    <div class="card-head"><span class="label">순자산</span><span>${f.month}월 기준</span></div>
     <div class="big">${won(f.netWorth)}</div>
-    <div class="sub-line">${f.netChange != null ? `지난달보다 <b class="${f.netChange >= 0 ? 'up' : 'down'}">${signed(f.netChange)}</b>` : '기록 첫 달'}${p ? ` · 올해 <b class="${p.saved >= 0 ? 'up' : 'down'}">${signed(p.saved)}</b>` : ''}</div>
+    <div class="sub-line">${f.netChange != null ? `지난달보다 <b class="${f.netChange >= 0 ? 'up' : 'down'}">${signed(f.netChange)}</b>` : '기록 첫 달'}</div>
     <div class="pair">
       <div><span>가용자산</span><b>${won(f.liquid.bal)}</b></div>
       <div><span>장기자산</span><b>${won(f.locked.bal)}</b></div>
@@ -25,62 +24,28 @@ function worthCard(state, f, p) {
 }
 
 // 용어는 네 개로만: 모은 돈(납입) · 투자 수익 · 쓴 돈 · 총 모은 돈(순자산이 늘어난 만큼 = 모은 돈 + 투자 수익 − 쓴 돈)
-// 막대 하나: 초록 = 모은 돈 중 남은 것, 주황 = 투자 수익, 빨간 빗금 = 쓴 돈(덜 찬 만큼), 회색 = 남은 금액
-function goalBar(dep, gain, spent, total, goal) {
-  const plus = Math.max(0, gain);
-  const loss = Math.max(0, -gain);
-  const kept = Math.max(0, total - plus);
-  const scale = Math.max(goal || 0, dep + plus, total, 1);
-  const w = (v) => `${Math.max(0, (v / scale) * 100)}%`;
-  return `<div class="gbar"><i class="kept" style="width:${w(kept)}"></i><i class="inv" style="width:${w(plus)}"></i><i class="leak" style="width:${w(spent)}"></i><i class="loss" style="width:${w(loss)}"></i></div>
-    ${goal ? `<div class="gscale"><span>0</span><span>목표 ${won(goal)}</span></div>` : ''}`;
-}
-
+// 순자산 카드와 같은 레벨: 라벨 · 큰 숫자 · 사실 한 줄. 막대는 목표 진행 하나(단색), 구성은 단어 + 숫자 줄, 인사이트는 맨 아래 상자
 function yearCard(state, f, p) {
   if (!p) return '';
-  const { months, memos } = state.model;
+  const { months } = state.model;
   const goal = p.goal;
   const flows = p.series.map((x) => monthFlow(months, x.k));
   const sum = (g) => flows.reduce((t, x) => t + g(x), 0);
   const dep = sum((x) => x.deposit);
   const spent = sum((x) => x.spent);
   const gain = sum((x) => x.profit);
-  const row = (cls, name, value, vcls = '') => `<li><span class="sw ${cls}"></span><span class="n">${name}</span><b class="${vcls}">${value}</b></li>`;
-  const months12 = [];
-  const byMonth = new Map(flows.map((x) => [x.month, x]));
-  for (let m = 1; m <= 12; m++) {
-    const x = byMonth.get(m);
-    if (!x) { months12.push(`<li class="mrow future"><span>${m}월</span><span>—</span><span>—</span><span>—</span><span>—</span></li>`); continue; }
-    const memo = issueOf(memos, x);
-    months12.push(`<li class="mrow" data-action="open-month" data-k="${x.k}"><span>${m}월${memo ? ` ${emojiFor(memo)}` : ''}${x.missing.length ? '<small>입력 중</small>' : ''}</span>
-      <span>${won(x.deposit)}</span><span class="${x.profit > 0 ? 'up' : x.profit < 0 ? 'down' : 'dim'}">${x.profit ? signed(x.profit) : '0'}</span>
-      <span class="${x.spent ? 'down' : 'dim'}">${x.spent ? `−${won(x.spent)}` : '0'}</span><b class="${x.grown < 0 ? 'down' : ''}">${signed(x.grown)}</b></li>`);
-  }
+  const row = (color, name, value, vcls = '') => `<li><span class="sw" style="background:${color}"></span><span class="n">${name}</span><b class="${vcls}">${value}</b></li>`;
   return `<section class="card">
-    <div class="card-head"><h2>${f.year}년 총 모은 돈</h2>${goal ? `<span>목표 ${won(goal)}</span>` : ''}</div>
-    <div class="goal-top"><span class="big">${won(p.saved)}</span>${goal ? `<span class="goal-pct">${pct(p.saved, goal)}%</span>` : ''}</div>
-    ${goal ? `<div class="sub-line">${p.saved >= goal ? '🎉 ' : ''}${paceText(p)}</div>` : ''}
-    ${goalBar(dep, gain, spent, p.saved, goal)}
+    <div class="card-head"><span class="label">${f.year}년 총 모은 돈</span>${goal ? `<span>목표 ${won(goal)} · <b class="pct">${pct(p.saved, goal)}%</b></span>` : ''}</div>
+    <div class="big">${won(p.saved)}</div>
+    ${goal ? `<div class="sub-line">${p.saved >= goal ? '목표를 넘었어요' : `목표까지 <b>${won(p.left)}</b>`}</div>
+      <div class="gbar"><i style="width:${Math.max(0, Math.min(100, pct(p.saved, goal)))}%"></i></div>` : ''}
     <ul class="glegend">
-      ${row('kept', '모은 돈', won(dep))}
-      ${row('inv', '투자 수익', signed(gain), gain > 0 ? 'up' : gain < 0 ? 'down' : '')}
-      ${row('leak', '쓴 돈', spent ? `−${won(spent)}` : '0', spent ? 'down' : '')}
-      ${goal ? row('left', '남은 금액', won(p.left)) : ''}
+      ${row('var(--c-save)', '모은 돈', won(dep))}
+      ${row('var(--c-stock)', '투자 수익', gain ? signed(gain) : '0', gain > 0 ? 'up' : gain < 0 ? 'down' : '')}
+      ${row('var(--down)', '쓴 돈', spent ? `−${won(spent)}` : '0', spent ? 'down' : '')}
     </ul>
-    ${fold({ title: '월별 보기', inner: true, sum: '누르면 그 달 돌아보기' }, `<ul class="mtable">
-      <li class="mhead"><span>월</span><span>모은 돈</span><span>투자 수익</span><span>쓴 돈</span><span>총 모은 돈</span></li>
-      ${months12.join('')}</ul>`)}
-  </section>`;
-}
-
-// 이동하기: 그 달 상세 · 리포트 (펼치기 아래에 모은다)
-function navCard(state, f) {
-  const seen = state.reportSeen === String(f.k);
-  return `<section class="card list-card nav-list">
-    <button class="nav-row" data-action="open-month" data-k="${f.k}"><span class="ic">📅</span>
-      <span><b>${f.month}월 돌아보기</b><small>총 모은 돈 ${signed(f.grown)} · 모은 돈 ${won(f.deposit)}${f.spent ? ` · 쓴 돈 ${won(f.spent)}` : ''}</small></span><span class="chev">${ICONS.chev}</span></button>
-    ${f.missing.length ? '' : `<button class="nav-row" data-action="open-report" data-k="${f.k}"><span class="ic">🐿️</span>
-      <span><b>${f.month}월 리포트${seen ? '' : ' <i class="new-dot"></i>'}</b><small>잘한 점 · 살펴볼 점 · 다음 달 제안</small></span><span class="chev">${ICONS.chev}</span></button>`}
+    ${goal ? `<p class="say-box">${p.saved >= goal ? '🎉' : '🗓️'} ${paceText(p)}</p>` : ''}
   </section>`;
 }
 
@@ -139,5 +104,5 @@ export function renderHome(state) {
   const f = monthFlow(state.model.months, latest);
   const p = yearPace(state.model.months, f.year, state.model.settings, latest);
   // 보는 카드 → 펼치기 → 이동하기 순서 (섞이지 않게)
-  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${longCard(state, f)}${loanCard(state, f)}${navCard(state, f)}`;
+  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${longCard(state, f)}${loanCard(state, f)}`;
 }

@@ -4,7 +4,7 @@ import { loadAll, saveMemo, parseHouse, parseMemos, parseSettings } from './shee
 import { indexMonths, allMonths, fromYm, ym } from './flow.js';
 import { demoHouse, DEMO_MEMOS, DEMO_SETTINGS } from './demo.js';
 import { renderHome } from './views/home.js';
-import { renderMonth, monthTitle } from './views/month.js';
+import { monthTitle } from './views/month.js';
 import { renderReport, reportText } from './views/report.js';
 import { renderTrend } from './views/trend.js';
 import { renderItems } from './views/items.js';
@@ -49,13 +49,12 @@ const state = {
   sync: { loading: false, loadedAt: null, error: null },
 };
 
-// 주소(#) = 화면. 탭: #trend · #items · #check / 한 단계 아래: #month/2026-11 · #report/2026-11 · #settings
+// 주소(#) = 화면. 탭: #items(상세, #month/2026-11 로 그 달) · #trend · #check / 한 단계 아래: #report/2026-11 · #settings
 function route() {
   const [name, arg] = location.hash.slice(1).split('/');
-  if ((name === 'month' || name === 'report') && arg) {
-    const [y, m] = arg.split('-').map(Number);
-    return { name, sub: true, k: y && m ? ym(y, m) : null };
-  }
+  const k = arg ? (([y, m]) => (y && m ? ym(y, m) : null))(arg.split('-').map(Number)) : null;
+  if (name === 'month') return { name: 'items', sub: false, k };
+  if (name === 'report' && arg) return { name, sub: true, k };
   if (name === 'settings') return { name, sub: true };
   return { name: ['trend', 'items', 'check'].includes(name) ? name : 'home', sub: false };
 }
@@ -101,7 +100,7 @@ function render() {
   const r = route();
   const active = document.activeElement?.closest?.('form[data-memo]')?.dataset.memo;
   const openFolds = [...root.querySelectorAll('details[open] > summary h2')].map((h) => h.textContent);
-  if (r.sub && r.k != null && state.model?.months.has(r.k)) state.k = r.k;
+  if (r.k != null && state.model?.months.has(r.k)) state.k = r.k;
   if (r.name === 'report' && state.k != null && state.k === allMonths(state.model.months).at(-1)) {
     state.reportSeen = String(state.k);
     store.set(SEEN_KEY, state.reportSeen);
@@ -111,7 +110,7 @@ function render() {
   else if (!state.model || state.k == null) {
     const msg = state.sync.error ? `시트를 못 불러왔어요<br><small>${esc(state.sync.error)}</small>` : state.model ? '시트에 아직 기록이 없어요' : '곳간 여는 중…';
     body = `<div class="boot"><span class="boot-pet">🐿️</span><span>${msg}</span>${state.sync.error ? '<button class="chip" data-action="settings">주소 확인</button>' : ''}</div>`;
-  } else if (r.name === 'month') body = renderMonth(state);
+  }
   else if (r.name === 'report') body = renderReport(state);
   else if (r.name === 'trend') body = renderTrend(state);
   else if (r.name === 'items') body = renderItems(state);
@@ -133,6 +132,9 @@ function render() {
     <div class="toast" role="status"></div>`;
   for (const d of root.querySelectorAll('details')) if (openFolds.includes(d.querySelector('summary h2')?.textContent)) d.open = true;
   if (active) root.querySelector(`form[data-memo="${CSS.escape(active)}"] input`)?.focus();
+  // 달 고르기 줄: 고른 달이 보이게
+  const chip = root.querySelector('.month-strip [aria-pressed="true"]');
+  if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.clientWidth / 2 + chip.clientWidth / 2;
 }
 
 async function reload() {
@@ -195,7 +197,8 @@ root.addEventListener('click', (e) => {
     const id = el.dataset.tab;
     go(id === 'home' ? '#' : `#${id}`, { replace: true });
     scrollTo(0, 0);
-  } else if (a === 'open-month') { state.k = Number(el.dataset.k); state.editing = null; go(monthHash(state.k)); scrollTo(0, 0); }
+  } else if (a === 'open-month') { state.k = Number(el.dataset.k); state.editing = null; go(monthHash(state.k), { replace: !route().sub }); scrollTo(0, 0); }
+  else if (a === 'pick-month') { state.k = Number(el.dataset.k); state.editing = null; go(monthHash(state.k), { replace: true }); }
   else if (a === 'open-report') { state.k = Number(el.dataset.k); go(monthHash(state.k, 'report')); scrollTo(0, 0); }
   else if (a === 'month') {
     const i = ks.indexOf(state.k) + Number(el.dataset.d);
@@ -203,7 +206,7 @@ root.addEventListener('click', (e) => {
     state.k = ks[i];
     state.editing = null;
     const rn = route().name;
-    if (rn === 'month' || rn === 'report') go(monthHash(state.k, rn), { replace: true }); else render();
+    if (rn === 'report') go(monthHash(state.k, rn), { replace: true }); else render();
   } else if (a === 'back') {
     state.editing = null;
     if (depth > 0) { depth -= 1; history.back(); } else go('#', { replace: true });

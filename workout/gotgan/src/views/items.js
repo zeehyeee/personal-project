@@ -1,9 +1,10 @@
-// 상세(탭): 가용자산 · 장기자산 · 부채 · 따로 보는 통장(여행). 계좌를 펼치면 그 계좌 12개월 추이
+// 상세(탭): 달을 고르면 그달 총 모은 돈(계산식) · 쓴 돈과 사유 · 계좌별 잔액 · 한 줄 메모 · 리포트. 가용자산 · 장기자산 · 부채 · 따로 보는 통장(여행). 계좌를 펼치면 그 계좌 12개월 추이
 import { monthFlow, allMonths, fromYm, CAT_COLOR, CAT_NAME } from '../flow.js';
 import { emergency } from '../insights.js';
 import { won, signed, pct, esc } from '../fmt.js';
 import { stackBars } from '../chart.js';
 import { ICONS } from '../ui.js';
+import { equation, bridgeSay, outsCard, issueCard } from './month.js';
 
 const ICON = { save: '🏦', stock: '📈', pension: '🧺', house: '🏠', loan: '🏛️' };
 const ORDER = ['save', 'stock', 'pension', 'house'];
@@ -43,32 +44,42 @@ function group(state, f, g, title, desc) {
     ${em?.months != null ? `<p class="list-note">🛟 비상금은 필수 고정지출 ${won(em.fixed)} 기준 <b>${em.months.toFixed(1)}개월치</b>예요</p>` : ''}</section>`;
 }
 
+// 달 고르기 줄: 달마다 총 모은 돈을 작게
+function monthStrip(state) {
+  const { months } = state.model;
+  return `<div class="chips-row month-strip">${allMonths(months).map((k, i) => {
+    const x = monthFlow(months, k);
+    const label = x.month === 1 || i === 0 ? `${String(x.year).slice(2)}년 ${x.month}월` : `${x.month}월`;
+    return `<button class="mchip" data-action="pick-month" data-k="${k}" aria-pressed="${k === state.k}"><b>${label}</b><small class="${x.grown < 0 ? 'down' : ''}">${signed(x.grown)}</small></button>`;
+  }).join('')}</div>`;
+}
+
 export function renderItems(state) {
   const { months, settings } = state.model;
-  const ks = allMonths(months);
   const f = monthFlow(months, state.k);
-  const { year, month } = fromYm(state.k);
   const loan = f.accounts.filter((a) => a.cat === 'loan');
   const total = settings.totalLoan;
   const yearSide = allMonths(months).filter((x) => Math.floor(x / 12) === f.year && x <= f.k).map((x) => monthFlow(months, x));
-  return `
-    <div class="nav"><button class="icon-btn" data-action="month" data-d="-1" ${state.k <= ks[0] ? 'disabled' : ''} aria-label="이전 달">${ICONS.prev}</button>
-      <b>${year}년 ${month}월 기준</b>
-      <button class="icon-btn" data-action="month" data-d="1" ${state.k >= ks.at(-1) ? 'disabled' : ''} aria-label="다음 달">${ICONS.next}</button></div>
+  return `${monthStrip(state)}
+    ${f.missing.length ? `<div class="status"><span>✍️ ${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''}는 아직 입력 전이에요</span></div>` : ''}
     <section class="card">
-      <div class="label">순자산</div><div class="big">${won(f.netWorth)}</div>
-      <div class="sub-line">가용자산 <b>${won(f.liquid.bal)}</b> + 장기자산 <b>${won(f.locked.bal)}</b></div>
+      <div class="card-head"><span class="label">${f.year}년 ${f.month}월 총 모은 돈</span><span>순자산 ${won(f.netWorth)}</span></div>
+      <div class="big ${f.grown < 0 ? 'down' : ''}">${signed(f.grown)}</div>
+      ${equation(f)}
+      ${bridgeSay(state, f)}
     </section>
+    ${f.spent ? outsCard(state, f) : ''}
     ${group(state, f, 'liquid', '가용자산', '필요하면 꺼낼 수 있는 돈')}
     ${group(state, f, 'locked', '장기자산', '오래 묶어 두고 키우는 돈')}
     ${loan.length ? `<div class="grp-head"><b>부채</b><span class="muted">순자산에서 빼지 않아요</span><span class="grp-sum down">${won(f.loanBal)}</span></div>
       <section class="card list-card">${loan.map((a) => `<div class="acc-static"><span class="acc-ic" style="--c:var(--c-loan)">${ICON.loan}</span>
         <span class="name">${esc(a.sub)}<small>${total ? `갚은 원금 ${won(total - a.bal)} · ${((total - a.bal) / total * 100).toFixed(1)}%` : '대출'}</small></span>
-        <span class="amt">${won(a.bal)}${a.repaid ? `<small class="up">이번 달 ${won(a.repaid)} 갚음</small>` : ''}</span></div>`).join('')}
-        <p class="list-note">순자산에는 집값 대신 주택 지불금(첫 납입 + 갚은 원금)만 넣어서, 대출을 따로 빼지 않아요</p></section>` : ''}
+        <span class="amt">${won(a.bal)}${a.repaid ? `<small class="up">이번 달 ${won(a.repaid)} 갚음</small>` : ''}</span></div>`).join('')}</section>` : ''}
     ${f.side.length ? `<div class="grp-head"><b>따로 보는 통장</b><span class="muted">모은 돈·순자산에 넣지 않아요</span><span class="grp-sum">${won(f.sideBal)}</span></div>
       <section class="card list-card">${f.side.map((a) => `<div class="acc-static"><span class="acc-ic" style="--c:var(--plan)">✈️</span>
         <span class="name">${esc(a.sub)}<small>이번 달 +${won(a.dep)}${a.spent ? ` · 쓴 돈 ${won(a.spent)}` : ''}</small></span>
         <span class="amt">${won(a.bal)}<small>${f.year}년 쓴 돈 ${won(yearSide.reduce((s, x) => s + (x.side.find((y) => y.key === a.key)?.spent || 0), 0))}</small></span></div>`).join('')}</section>` : ''}
-    <p class="foot">비율: 가용자산 ${pct(f.liquid.bal, f.netWorth || 1)}% · 장기자산 ${pct(f.locked.bal, f.netWorth || 1)}%</p>`;
+    <div style="height:12px"></div>
+    ${issueCard(state, f)}
+    ${f.missing.length ? '' : `<button class="more" style="background:var(--surface)" data-action="open-report" data-k="${f.k}">${f.month}월 리포트 보기 ${ICONS.chev}</button>`}`;
 }
