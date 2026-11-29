@@ -187,6 +187,12 @@ async function copy(text, msg) {
 
 root.addEventListener('click', (e) => {
   const col = e.target.closest('.chart .col');
+  if (col?.classList.contains('tipcol')) {
+    // 계좌 그래프: 다른 달로 넘어가지 않고 그 막대 금액만 보여준다
+    col.parentElement.querySelectorAll('.tipcol.on').forEach((c) => c.classList.remove('on'));
+    col.classList.add('on');
+    return;
+  }
   if (col) { go(monthHash(Number(col.dataset.k))); return; }
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;

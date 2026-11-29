@@ -14,23 +14,28 @@ function history(months, key, k) {
     .filter((h) => h.acc);
 }
 
+// 계좌를 펼치면: 지난달 잔액 + 넣은 돈 − 쓴 돈 ± 옮긴 돈 ± 투자 수익·이자 = 지금 잔액 (항상 맞아떨어진다)
 function accountRow(state, a, f) {
   const { months } = state.model;
   const h = history(months, a.key, f.k);
-  const ret = a.principal > 0 && (a.cat === 'stock' || a.cat === 'pension') ? (a.bal - a.principal) / a.principal : null;
-  const yearDep = allMonths(months).filter((x) => Math.floor(x / 12) === f.year && x <= f.k).reduce((s, x) => s + (months.get(x).get(a.key)?.dep || 0), 0);
-  const chart = h.length > 1 ? stackBars(h.map((x) => ({ k: x.k, year: x.year, month: x.month })), (x) => [[months.get(x.k).get(a.key).bal, CAT_COLOR[a.cat]]], { selectedK: f.k }) : '';
+  const ret = a.principal > 0 && a.principal !== a.bal && (a.cat === 'stock' || a.cat === 'pension') ? (a.bal - a.principal) / a.principal : null;
+  const chart = h.length > 1 ? stackBars(h.map((x) => ({ k: x.k, year: x.year, month: x.month })), (x) => [[months.get(x.k).get(a.key).bal, a.color || CAT_COLOR[a.cat]]], { selectedK: f.k, tips: true }) : '';
+  const prev = a.prevBal ?? 0;
+  const other = a.bal - prev - a.dep + a.spent - a.move;
+  const line = (name, v, cls = '') => `<li><span class="name">${name}</span><span class="amt ${cls}">${v}</span></li>`;
+  const rows = [
+    line(a.prevBal == null ? '지난달 잔액 (새 계좌)' : '지난달 잔액', won(prev)),
+    a.dep ? line('넣은 돈', `+${won(a.dep)}`) : '',
+    a.spent ? line('쓴 돈', `−${won(a.spent)}`, 'down') : '',
+    a.move ? line('옮긴 돈', signed(a.move)) : '',
+    other ? line(a.cat === 'save' ? '이자·기타' : '투자 수익', signed(other), other > 0 ? 'up' : 'down') : '',
+  ].join('');
   return `<details class="acc">
-    <summary><span class="dot" style="background:${CAT_COLOR[a.cat]}"></span>
-      <span class="name">${esc(accName(a))}${a.who !== 'with' ? `<span class="who">${esc(a.who)}</span>` : ''}<small>${CAT_NAME[a.cat]}${ret != null ? ` · 수익률 <span class="${ret >= 0 ? 'up' : 'down'}">${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(1)}%</span>` : ''}</small></span>
+    <summary><span class="dot" style="background:${a.color || CAT_COLOR[a.cat]}"></span>
+      <span class="name">${esc(accName(a))}${a.who !== 'with' ? `<span class="who">${esc(a.who)}</span>` : ''}<small>${a.color ? '쓰려고 모으는 돈' : CAT_NAME[a.cat]}${ret != null ? ` · 수익률 <span class="${ret >= 0 ? 'up' : 'down'}">${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(1)}%</span>` : ''}</small></span>
       <span class="amt">${won(a.bal)}${a.delta ? `<small class="${a.delta > 0 ? 'up' : 'down'}">${signed(a.delta)}</small>` : ''}</span></summary>
     <div class="acc-body">${chart}
-      <ul class="rows">
-        <li><span class="name">이번 달 모은 돈</span><span class="amt">${won(a.dep)}</span></li>
-        <li><span class="name">${f.year}년 모은 돈</span><span class="amt">${won(yearDep)}</span></li>
-        ${a.principal && a.principal !== a.bal ? `<li><span class="name">원금</span><span class="amt">${won(a.principal)}</span></li>` : ''}
-        ${a.spent ? `<li><span class="name">이번 달 쓴 돈</span><span class="amt down">${signed(-a.spent)}</span></li>` : ''}
-      </ul></div></details>`;
+      <ul class="rows recon">${rows}<li class="sum"><span class="name">지금 잔액</span><span class="amt">${won(a.bal)}</span></li></ul></div></details>`;
 }
 
 function group(state, f, g, title, desc) {
@@ -95,12 +100,14 @@ export function renderItems(state) {
     ${group(state, f, 'liquid', '가용자산', '필요하면 꺼낼 수 있는 돈')}
     ${group(state, f, 'locked', '장기자산', '오래 묶어 두고 키우는 돈')}
     ${f.side.length ? `<div class="grp-head"><b>그 외 저축</b><span class="tag">순자산 미포함</span><span class="muted"></span><span class="grp-sum plain">${won(f.sideBal)}</span></div>
-      <section class="card list-card">${f.side.map((a) => `<div class="acc-static"><span class="dot" style="background:var(--grey-400)"></span>
-        <span class="name">${esc(accName(a))}<small>이번 달 +${won(a.dep)}${a.spent ? ` · 쓴 돈 ${won(a.spent)}` : ''}</small></span>
-        <span class="amt">${won(a.bal)}<small>${f.year}년 쓴 돈 ${won(yearFlows.reduce((s, x) => s + (x.side.find((y) => y.key === a.key)?.spent || 0), 0))}</small></span></div>`).join('')}</section>` : ''}
+      <section class="card list-card">${f.side.map((a) => accountRow(state, { ...a, cat: 'save', color: 'var(--grey-400)' }, f)).join('')}</section>` : ''}
     ${loan.length ? `<div class="grp-head"><b>부채</b><span class="tag">순자산 미포함</span><span class="muted"></span><span class="grp-sum down">${won(f.loanBal)}</span></div>
-      <section class="card list-card">${loan.map((a) => `<div class="acc-static"><span class="dot" style="background:var(--c-loan)"></span>
+      <section class="card list-card">${loan.map((a) => `<details class="acc"><summary><span class="dot" style="background:var(--c-loan)"></span>
         <span class="name">${esc(a.sub)}<small>${total ? `갚은 원금 ${won(total - a.bal)} · ${((total - a.bal) / total * 100).toFixed(1)}%` : '대출'}</small></span>
-        <span class="amt">${won(a.bal)}${a.repaid ? `<small class="up">이번 달 ${won(a.repaid)} 갚음</small>` : ''}</span></div>`).join('')}</section>` : ''}
+        <span class="amt">${won(a.bal)}${a.repaid ? `<small class="up">−${won(a.repaid)}</small>` : ''}</span></summary>
+        <div class="acc-body"><ul class="rows recon">
+          <li><span class="name">지난달 잔액</span><span class="amt">${a.prevBal == null ? '—' : won(a.prevBal)}</span></li>
+          ${a.repaid ? `<li><span class="name">이번 달 갚은 원금</span><span class="amt up">−${won(a.repaid)}</span></li>` : ''}
+          <li class="sum"><span class="name">지금 잔액</span><span class="amt">${won(a.bal)}</span></li></ul></div></details>`).join('')}</section>` : ''}
     ${f.missing.length ? '' : `<button class="more" style="background:var(--surface);margin-top:16px" data-action="open-report" data-k="${f.k}">${f.month}월 리포트 보기 ${ICONS.chev}</button>`}`;
 }

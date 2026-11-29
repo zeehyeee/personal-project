@@ -513,3 +513,11 @@ div.memo-box { display: block; }
 .grp-head .tag { font-size: 11px; padding: 2px 6px; }
 .grp-sum.plain { color: var(--text-2); }
 .acc > summary .dot, .acc-static .dot { width: 10px; height: 10px; border-radius: 3px; }
+
+/* 계좌 펼치기: 막대 위 금액, 잔액 맞추기 */
+.chart .tip { display: none; }
+.chart .tipcol.on .tip { display: inline; }
+.chart .tipcol { cursor: pointer; }
+.recon { margin-top: 6px; }
+.recon li.sum { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.recon li.sum .name, .recon li.sum .amt { color: var(--text); font-weight: 700; font-size: var(--t6); }

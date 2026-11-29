@@ -73,7 +73,9 @@ export function flowBars(flows, { selectedK = null, issues = new Map() } = {}) {
     const issue = issues.get(f.k);
     if (issue) g += `<text x="${cx}" y="${Math.min(y0 - h1 - h2, y0 - f.saved * scale) - 8}" text-anchor="middle" font-size="13">${issue.emoji}</text>`;
     g += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="${on ? 'var(--primary)' : 'var(--grey-500)'}" font-weight="${on ? 700 : 400}">${label(f, i)}</text>`;
-    return `<g class="col" data-k="${f.k}">${g}</g>`;
+    // 막대 위 금액: 누르면 보인다 (고른 달은 처음부터)
+    if (tips) g += `<text class="tip" x="${Math.min(W - 24, Math.max(24, cx))}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${won(vals[i].reduce((s2, [v]) => s2 + v, 0))}</text>`;
+    return `<g class="col${tips ? ' tipcol' : ''}${tips && on ? ' on' : ''}" data-k="${f.k}">${g}</g>`;
   }).join('');
   const line = pts.length > 1 ? `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="var(--grey-900)" stroke-width="1.5" stroke-linejoin="round" opacity=".75"/>` : '';
   const dots = pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="var(--grey-900)" stroke-width="1.6"/>`).join('');
@@ -84,9 +86,9 @@ export function flowBars(flows, { selectedK = null, issues = new Map() } = {}) {
 }
 
 // 값 막대: parts = [[값, 색], …] 를 아래부터 쌓는다
-export function stackBars(flows, parts, { selectedK = null } = {}) {
+export function stackBars(flows, parts, { selectedK = null, tips = false, showMax = true } = {}) {
   const H = 170;
-  const top = 18;
+  const top = tips ? 26 : 18;
   const labelH = 22;
   const vals = flows.map((f) => parts(f));
   const max = Math.max(1, ...vals.map((p) => p.reduce((s, [v]) => s + Math.max(0, v), 0)));
@@ -105,10 +107,12 @@ export function stackBars(flows, parts, { selectedK = null } = {}) {
       g += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${h}" fill="${color}" rx="3"/>`;
     }
     g += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="${on ? 'var(--primary)' : 'var(--grey-500)'}" font-weight="${on ? 700 : 400}">${label(f, i)}</text>`;
-    return `<g class="col" data-k="${f.k}">${g}</g>`;
+    // 막대 위 금액: 누르면 보인다 (고른 달은 처음부터)
+    if (tips) g += `<text class="tip" x="${Math.min(W - 24, Math.max(24, cx))}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${won(vals[i].reduce((s2, [v]) => s2 + v, 0))}</text>`;
+    return `<g class="col${tips ? ' tipcol' : ''}${tips && on ? ' on' : ''}" data-k="${f.k}">${g}</g>`;
   }).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--grey-200)"/>${cols}
-    <text x="2" y="10" font-size="10" fill="var(--grey-500)">${won(max)}</text></svg>`;
+    ${showMax && !tips ? `<text x="2" y="10" font-size="10" fill="var(--grey-500)">${won(max)}</text>` : ''}</svg>`;
 }
 
 // 원형(도넛) 그래프: parts = [{ v, color }], 가운데 글자 두 줄
