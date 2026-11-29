@@ -6,9 +6,9 @@ const label = (f, i) => (f.month === 1 || i === 0 ? `${String(f.year).slice(2)}.
 
 // 선 그래프. slots 칸(달)마다 값, null 은 빈 칸. series: [{ values, color, dashed, area, dots }]
 // marks: [{ i, emoji }] 점 위 이모지, ks: 칸마다 달 키(누르면 그 달로), labels: 칸 아래 글자
-export function lineChart({ slots, labels, series, marks = [], ks = [], selectedK = null, yMin = null, yMax = null, fmtY = won, guides = [] }) {
-  const H = 190;
-  const top = 26;
+export function lineChart({ slots, labels, series, marks = [], ks = [], selectedK = null, yMin = null, yMax = null, fmtY = won, guides = [], height = 190, showMax = true }) {
+  const H = height;
+  const top = 22;
   const bottom = 22;
   const all = series.flatMap((s) => s.values).concat(guides.map((g) => g.v)).filter((v) => v != null);
   let lo = yMin ?? Math.min(...all);
@@ -26,7 +26,7 @@ export function lineChart({ slots, labels, series, marks = [], ks = [], selected
     if (k == null) return;
     g += `<rect class="col" data-k="${k}" x="${colW * i}" y="0" width="${colW}" height="${H}" rx="8" fill="${k === selectedK ? 'var(--primary-50)' : 'transparent'}"/>`;
   });
-  for (const gd of guides) g += `<line x1="0" x2="${W}" y1="${y(gd.v)}" y2="${y(gd.v)}" stroke="${gd.color || 'var(--grey-300)'}" stroke-dasharray="3 3"/><text x="${W - 2}" y="${y(gd.v) - 4}" text-anchor="end" font-size="10" fill="${gd.color || 'var(--grey-500)'}">${gd.label}</text>`;
+  for (const gd of guides) g += `<line x1="0" x2="${W}" y1="${y(gd.v)}" y2="${y(gd.v)}" stroke="${gd.color || 'var(--grey-300)'}" stroke-dasharray="3 3"/><text x="2" y="${y(gd.v) - 4}" text-anchor="start" font-size="10" fill="${gd.color || 'var(--grey-500)'}">${gd.label}</text>`;
   for (const s of series) {
     const pts = s.values.map((v, i) => (v == null ? null : [x(i), y(v)])).filter(Boolean);
     if (!pts.length) continue;
@@ -40,7 +40,7 @@ export function lineChart({ slots, labels, series, marks = [], ks = [], selected
   labels.forEach((l, i) => { if (l) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="10.5" fill="${ks[i] != null && ks[i] === selectedK ? 'var(--primary)' : 'var(--grey-500)'}">${l}</text>`; });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">
     <line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--grey-200)"/>${g}
-    <text x="2" y="11" font-size="10" fill="var(--grey-500)">${fmtY(hi)}</text></svg>`;
+    ${showMax ? `<text x="2" y="11" font-size="10" fill="var(--grey-500)">${fmtY(hi)}</text>` : ''}</svg>`;
 }
 
 // 돈 흐름: 위로 넣은 돈(가용자산·장기자산), 아래로 꺼내 쓴 돈, 점은 실제 모은 돈, 막대 위에 그달 이슈 이모지

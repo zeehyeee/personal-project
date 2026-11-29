@@ -489,3 +489,27 @@ main.sub { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .akind-head .aamt { font-weight: 700; }
 .asub { list-style: none; margin: 6px 0 0 20px; padding: 0; }
 .asub li { display: flex; justify-content: space-between; padding: 3px 0; font-size: var(--t7); color: var(--grey-600); }
+
+/* ── 상세 v9: 숫자 줄 · 메모 · 쓴 돈 · 이모지 없이 ── */
+.ytd { margin: 8px -4px 0; }
+.nums { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.nums li { display: flex; justify-content: space-between; padding: 10px 0; font-size: var(--t6); }
+.nums li + li { border-top: 1px solid var(--grey-100); }
+.nums .n { color: var(--text-2); }
+.nums b { font-weight: 700; }
+.memo-box { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--grey-50); text-align: left; font-size: var(--t6); color: var(--text); }
+.memo-box > span:first-child { flex: 1; min-width: 0; }
+.memo-box .ph, .out2-why .ph { color: var(--grey-400); }
+.pen { flex: none; display: grid; place-items: center; color: var(--grey-500); }
+div.memo-box { display: block; }
+.outs2 { list-style: none; margin: 0; padding: 0; }
+.out2 { padding: 10px 0; }
+.out2 + .out2 { border-top: 1px solid var(--grey-100); }
+.out2-head { display: flex; align-items: center; gap: 6px; font-size: var(--t6); }
+.out2-head b { font-weight: 600; }
+.out2-amt { margin-left: auto; font-weight: 700; color: var(--down); }
+.out2-why { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 4px; font-size: var(--t7); color: var(--text-2); text-align: left; }
+.out2-why > span:first-child { flex: 1; }
+.grp-head .tag { font-size: 11px; padding: 2px 6px; }
+.grp-sum.plain { color: var(--text-2); }
+.acc > summary .dot, .acc-static .dot { width: 10px; height: 10px; border-radius: 3px; }

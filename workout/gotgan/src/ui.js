@@ -11,6 +11,7 @@ export const ICONS = {
   assets: svg('<rect x="3" y="6.5" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M16.5 15h1.5M7 6.5V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.5"/>'),
   check: svg('<path d="M12 3l7 3v5.5c0 4.2-3 7.7-7 9.5-4-1.8-7-5.3-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  pencil: svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', { size: 18, sw: 1.8 }),
   back: svg('<path d="M15 5l-7 7 7 7"/>', { size: 24, sw: 2 }),
   prev: svg('<path d="M15 5l-7 7 7 7"/>', { size: 20, sw: 2 }),
   next: svg('<path d="M9 5l7 7-7 7"/>', { size: 20, sw: 2 }),
@@ -44,4 +45,10 @@ export function ring(p, icon, color = 'var(--primary)') {
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, p));
   return `<span class="gring" style="--c:${color}"><svg viewBox="0 0 56 56"><circle class="track" cx="28" cy="28" r="${r}"/>${v > 0 && v < 1 ? `<circle class="arc" cx="28" cy="28" r="${r}" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}"/>` : ''}</svg><span class="gicon">${icon}</span></span>`;
+}
+
+// 주체(지혜·성준)를 꼬리표로 따로 보여줄 때는 이름 속 괄호는 뺀다: "주식 (지혜)" → "주식"
+export function accName(a) {
+  if (!a.who || a.who === 'with') return a.sub;
+  return a.sub.replace(new RegExp(`\\s*\\(${a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`), '').trim() || a.sub;
 }
