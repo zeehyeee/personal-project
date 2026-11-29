@@ -4,6 +4,8 @@ import { monthFlow, allMonths } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
 import { won, signed, pct, esc } from '../fmt.js';
 import { ICONS, fold } from '../ui.js';
+import { donut } from '../chart.js';
+import { CAT_COLOR, CAT_NAME } from '../flow.js';
 
 function inputCheck(f) {
   if (!f.missing.length) return '';
@@ -61,6 +63,26 @@ function longCard(state, f) {
   return fold({ title: `🏔️ ${lp.end.year}년 ${won(lp.goal)}`, sum: lp.done ? '달성!' : `${pct(lp.nw, lp.goal)}% · ${won(lp.left)} 남음` }, body);
 }
 
+// 지금 자산: 순자산을 종류별로 (원형 그래프 + 계좌별 금액). 주택이 커서 "집 빼고"로도 볼 수 있다
+const KINDS = ['save', 'stock', 'pension', 'house'];
+function assetsFold(state, f) {
+  const noHouse = state.assetView === 'nohouse';
+  const kinds = KINDS.filter((c) => !(noHouse && c === 'house'));
+  const accs = f.accounts.filter((a) => kinds.includes(a.cat));
+  const parts = kinds.map((c) => ({ c, v: accs.filter((a) => a.cat === c).reduce((t, a) => t + a.bal, 0), color: CAT_COLOR[c] })).filter((x) => x.v > 0);
+  const total = parts.reduce((t, x) => t + x.v, 0) || 1;
+  const list = parts.map((x) => {
+    const rows = accs.filter((a) => a.cat === x.c).sort((a, b) => b.bal - a.bal);
+    return `<li class="akind"><div class="akind-head"><span class="sw" style="background:${x.color}"></span><b>${CAT_NAME[x.c]}</b><span class="apct">${pct(x.v, total)}%</span><b class="aamt">${won(x.v)}</b></div>
+      ${rows.length > 1 || rows[0]?.sub !== CAT_NAME[x.c] ? `<ul class="asub">${rows.map((a) => `<li><span>${esc(a.sub)}</span><span>${won(a.bal)}</span></li>`).join('')}</ul>` : ''}</li>`;
+  }).join('');
+  const body = `
+    <div class="seg"><button data-action="asset-view" data-view="all" aria-pressed="${!noHouse}">전체</button><button data-action="asset-view" data-view="nohouse" aria-pressed="${noHouse}">집 빼고</button></div>
+    <div class="donut-wrap">${donut(parts, { center: won(total), sub: noHouse ? '집 빼고' : '순자산' })}</div>
+    <ul class="akinds">${list}</ul>`;
+  return fold({ title: '💰 지금 자산', sum: won(f.netWorth) }, body);
+}
+
 function loanCard(state, f) {
   if (f.loanBal == null) return '';
   const { settings, loanRates, months } = state.model;
@@ -104,5 +126,5 @@ export function renderHome(state) {
   const f = monthFlow(state.model.months, latest);
   const p = yearPace(state.model.months, f.year, state.model.settings, latest);
   // 보는 카드 → 펼치기 → 이동하기 순서 (섞이지 않게)
-  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${longCard(state, f)}${loanCard(state, f)}`;
+  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${longCard(state, f)}${assetsFold(state, f)}${loanCard(state, f)}`;
 }

@@ -110,3 +110,22 @@ export function stackBars(flows, parts, { selectedK = null } = {}) {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--grey-200)"/>${cols}
     <text x="2" y="10" font-size="10" fill="var(--grey-500)">${won(max)}</text></svg>`;
 }
+
+// 원형(도넛) 그래프: parts = [{ v, color }], 가운데 글자 두 줄
+export function donut(parts, { size = 150, thick = 24, center = '', sub = '' } = {}) {
+  const total = parts.reduce((s, p) => s + Math.max(0, p.v), 0) || 1;
+  const r = (size - thick) / 2;
+  const c = 2 * Math.PI * r;
+  let off = 0;
+  const arcs = parts.filter((p) => p.v > 0).map((p) => {
+    const len = (p.v / total) * c;
+    const gap = parts.length > 1 ? Math.min(2, len / 3) : 0;
+    const el = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${p.color}" stroke-width="${thick}" stroke-dasharray="${Math.max(0, len - gap).toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+    off += len;
+    return el;
+  }).join('');
+  return `<svg class="donut" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img">
+    <g transform="rotate(-90 ${size / 2} ${size / 2})"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--grey-100)" stroke-width="${thick}"/>${arcs}</g>
+    <text x="50%" y="${size / 2 - 3}" text-anchor="middle" font-size="16" font-weight="800" fill="var(--text)">${center}</text>
+    <text x="50%" y="${size / 2 + 15}" text-anchor="middle" font-size="11" fill="var(--grey-500)">${sub}</text></svg>`;
+}

@@ -25,10 +25,10 @@ export function indexMonths(entries) {
     if (!months.has(k)) months.set(k, new Map());
     const accs = months.get(k);
     const key = accKey(e);
-    const a = accs.get(key) || { key, cat: e.cat, sub: e.sub, who: e.who, dep: 0, depRegular: 0, out: 0, bal: null, balSpot: null, principal: 0, realized: 0, descs: [] };
-    if (e.m > 0) { a.dep += e.m; if (!e.spot) a.depRegular += e.m; }
-    if (e.m < 0) a.out += -e.m;
-    if (e.spot) { if (e.bal) a.balSpot = e.bal; } else a.bal = e.bal;
+    const a = accs.get(key) || { key, cat: e.cat, sub: e.sub, who: e.who, dep: 0, depRegular: 0, out: 0, move: 0, bal: null, balSpot: null, principal: 0, realized: 0, descs: [] };
+    if (e.move) a.move += e.m; // 옮겨 온 돈(+)·옮겨 간 돈(−)은 따로 센다
+    else if (e.m > 0) { a.dep += e.m; if (!e.spot) a.depRegular += e.m; } else if (e.m < 0) a.out += -e.m;
+    if (e.spot || e.move) { if (e.bal) a.balSpot = e.bal; } else a.bal = e.bal;
     if (e.principal) a.principal = e.principal;
     a.realized += e.realized || 0;
     if (e.desc) a.descs.push(e.desc);
@@ -50,24 +50,27 @@ export function monthFlow(months, k) {
   for (const a of cur.values()) {
     const p = prev?.get(a.key);
     const known = !!p;
+    // 화면의 잔액 변화는 그대로(delta), 모으기·쓰기·투자로 나눌 때는 옮긴 돈을 뺀 변화(d)
     const delta = known ? a.bal - p.bal : null;
-    const row = { ...a, group: groupOf(a.cat), prevBal: p?.bal ?? null, delta, saved: 0, spent: 0, gain: 0, repaid: 0, known };
+    const d = known ? delta - a.move : null;
+    const row = { ...a, group: groupOf(a.cat), prevBal: p?.bal ?? null, delta, d, saved: 0, spent: 0, gain: 0, repaid: 0, known };
     if (a.cat === 'loan') {
       row.repaid = known ? p.bal - a.bal : 0;
     } else if (!known) {
+      // 새 계좌: 넣은 돈만 모은 돈 (옮겨 온 돈은 빼고)
       row.saved = a.dep - a.out;
       row.spent = a.out;
     } else if (a.cat === 'save') {
       // 저축 통장: 잔액이 넣은 만큼 안 늘었으면 그만큼 꺼내 쓴 것 (시트에 음수 납입으로 적은 출금 포함). 더 늘었으면(이자) 모은 돈
-      row.spent = Math.max(0, a.dep - delta);
-      row.saved = delta;
+      row.spent = Math.max(0, a.dep - d);
+      row.saved = d;
     } else if (a.cat === 'house') {
-      row.saved = delta;
+      row.saved = d;
     } else {
       // 주식·연금: 넣은 돈은 모은 돈, 나머지 변화는 손익. 시트에 출금(음수 납입)을 적었으면 쓴 돈
       row.spent = a.out;
       row.saved = a.dep - a.out;
-      row.gain = delta - row.saved;
+      row.gain = d - row.saved;
     }
     (isSidePocket(a.sub) ? side : accounts).push(row);
   }
@@ -91,17 +94,23 @@ export function monthFlow(months, k) {
     liquid: { saved: sum(by('liquid'), (a) => a.saved), bal: bal(by('liquid')) },
     locked: { saved: sum(by('locked'), (a) => a.saved), bal: bal(by('locked')) },
     netWorth: bal(assets),
-    netChange: prev ? sum(assets, (a) => a.delta ?? a.saved) : null,
-    // 그달 모은 돈 = 순자산이 늘어난 만큼 (쓴 돈·투자 손익이 다 반영된다). 첫 달은 넣은 돈
-    grown: prev ? sum(assets, (a) => a.delta ?? a.saved) : sum(assets, (a) => a.saved),
+    // 순자산 변화: 새 계좌는 잔액 전부가 늘어난 것
+    netChange: prev ? sum(assets, (a) => a.delta ?? a.bal) : null,
+    // 총 모은 돈 = 순자산이 늘어난 만큼에서 옮긴 돈(이동)을 뺀 것. 첫 달은 넣은 돈
+    grown: grownOf(assets, !!prev),
+    moved: sum(assets, (a) => a.move),
     // 투자 수익 = 총 모은 돈 − 모은 돈 + 쓴 돈 (주식·연금 평가 변화와 이자). 화면의 네 숫자가 항상 맞아떨어지게
-    profit: (prev ? sum(assets, (a) => a.delta ?? a.saved) : sum(assets, (a) => a.saved)) - sum(assets, (a) => a.dep) + sum(assets, (a) => a.spent),
+    profit: grownOf(assets, !!prev) - sum(assets, (a) => a.dep) + sum(assets, (a) => a.spent),
     loanBal: loan.length ? bal(loan) : null,
     loanRepaid: sum(loan, (a) => a.repaid),
     sideBal: bal(side),
     sideDep: sum(side, (a) => a.dep),
     sideSpent: sum(side, (a) => a.spent),
   };
+}
+
+function grownOf(assets, hasPrev) {
+  return assets.reduce((t, a) => t + ((hasPrev ? a.d : null) ?? a.saved), 0);
 }
 
 export function allMonths(months) {

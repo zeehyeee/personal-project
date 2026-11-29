@@ -157,3 +157,21 @@ test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한�
   assert.equal(Math.round(c.stockRet * 1000), Math.round((3700000 - 3400000) / 3400000 * 1000));
   assert.match(investSummary({ months, settings: {} }, ym(2026, 2)), /주식 \(함께\): 원금 340만 → 370만/);
 });
+
+test('이동: 계좌 사이에 옮긴 돈은 모은 돈·쓴 돈이 아니다', () => {
+  const m = indexMonths(parseHouse([...HOUSE,
+    // 3월: 퇴직금 전환(새 계좌, 이동), 주식 매도 85만 중 80만은 비상금으로 다시 저축(이동), 5만은 실제로 씀
+    row(2026, 3, '연금', '퇴직금 DC', '나', 15000000, 15000000, { 구분: '이동' }),
+    row(2026, 3, '주식', '주식 (함께)', 'with', 0, 2850000),
+    row(2026, 3, '주식', '주식 (함께)', 'with', -800000, '', { 구분: '이동' }),
+    row(2026, 3, '주식', '주식 (함께)', 'with', -50000, '', { 구분: '스팟성', '스팟 설명': '생활비' }),
+    row(2026, 3, '저축', '비상금 통장', 'with', 0, 1200000),
+    row(2026, 3, '저축', '비상금 통장', 'with', 800000, '', { 구분: '이동' })]));
+  const f = monthFlow(m, ym(2026, 3));
+  assert.equal(f.deposit, 0);
+  assert.equal(f.spent, 50000);
+  assert.equal(f.moved, 15000000);
+  assert.equal(f.netChange, 15000000 + (2850000 - 3700000) + (1200000 - 400000));
+  assert.equal(f.grown, -50000); // 옮긴 돈을 빼면 5만 쓴 것만 남는다
+  assert.equal(f.profit, 0);
+});

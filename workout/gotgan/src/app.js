@@ -212,6 +212,7 @@ root.addEventListener('click', (e) => {
     if (depth > 0) { depth -= 1; history.back(); } else go('#', { replace: true });
   } else if (a === 'settings') go('#settings');
   else if (a === 'range') { state.trendRange = el.dataset.range; render(); }
+  else if (a === 'asset-view') { state.assetView = el.dataset.view; render(); }
   else if (a === 'copy-invest') copy(investSummary(state.model, state.k), '투자 점검 요약을 복사했어요. 코칭 대화에 붙여넣어 보세요');
   else if (a === 'copy-report') copy(reportText(state.model, Number(el.dataset.k)), '리포트를 복사했어요. 코칭 대화에 붙여넣어 보세요');
   else if (a === 'edit') {

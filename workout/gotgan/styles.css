@@ -474,3 +474,18 @@ main.sub { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .mchip[aria-pressed="true"] { background: var(--grey-800); }
 .mchip[aria-pressed="true"] b { color: #fff; }
 .mchip[aria-pressed="true"] small { color: var(--grey-300); }
+
+/* 홈: 지금 자산 (원형 그래프) */
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--grey-100); width: max-content; }
+.seg button { padding: 6px 12px; border-radius: 8px; font-size: var(--t7); font-weight: 600; color: var(--grey-600); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.donut-wrap { display: grid; place-items: center; margin: 14px 0 6px; }
+.akinds { list-style: none; margin: 0; padding: 0; }
+.akind { padding: 10px 0; }
+.akind + .akind { border-top: 1px solid var(--grey-100); }
+.akind-head { display: flex; align-items: center; gap: 8px; font-size: var(--t6); }
+.akind-head .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.akind-head .apct { flex: 1; font-size: var(--t7); color: var(--muted); }
+.akind-head .aamt { font-weight: 700; }
+.asub { list-style: none; margin: 6px 0 0 20px; padding: 0; }
+.asub li { display: flex; justify-content: space-between; padding: 3px 0; font-size: var(--t7); color: var(--grey-600); }
