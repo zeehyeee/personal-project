@@ -82,10 +82,10 @@ function assetsFold(state, f) {
       ${rows.length > 1 || rows[0]?.sub !== CAT_NAME[x.c] ? `<ul class="asub">${rows.map((a) => `<li><span>${esc(a.sub)}</span><span>${won(a.bal)}</span></li>`).join('')}</ul>` : ''}</li>`;
   }).join('');
   const body = `
-    <div class="seg"><button data-action="asset-view" data-view="all" aria-pressed="${!noHouse}">전체</button><button data-action="asset-view" data-view="nohouse" aria-pressed="${noHouse}">집 빼고</button></div>
-    <div class="donut-wrap">${donut(parts, { center: won(total), sub: noHouse ? '집 빼고' : '순자산' })}</div>
+    <div class="seg"><button data-action="asset-view" data-view="all" aria-pressed="${!noHouse}">전체</button><button data-action="asset-view" data-view="nohouse" aria-pressed="${noHouse}">집 제외</button></div>
+    <div class="donut-wrap">${donut(parts, { center: won(total), sub: noHouse ? '집 제외' : '순자산' })}</div>
     <ul class="akinds">${list}</ul>`;
-  return fold({ title: '💰 지금 자산', sum: won(f.netWorth) }, body);
+  return fold({ title: '💰 자산', sum: won(f.netWorth) }, body);
 }
 
 function loanCard(state, f) {
@@ -122,8 +122,8 @@ function loanCard(state, f) {
       ${cell('만기일', settings.loanEndDate || '—')}
       ${cell('유지 기간', period || '—')}
     </div>
-    ${loanRates.length ? `<p class="grp">금리 히스토리</p><ul class="rows">${loanRates.map((r) => `<li><span class="name">${esc(r.start)} ~ ${r.end ? esc(r.end) : '현재'}</span><span class="amt">${r.rate}%</span></li>`).join('')}</ul>` : ''}`;
-  return fold({ title: `🏦 대출${settings.bank ? ` <small class="fold-sub">${esc(settings.bank)} 주담대</small>` : ''}`, sum: `${won(f.loanBal)}${total ? ` · ${(paid / total * 100).toFixed(1)}% 갚음` : ''}` }, body);
+    ${loanRates.length ? `<p class="grp rate-title">금리 히스토리</p><ul class="rows rate-hist">${loanRates.map((r) => `<li><span class="name">${esc(r.start)} ~ ${r.end ? esc(r.end) : '현재'}</span><span class="amt">${r.rate}%</span></li>`).join('')}</ul>` : ''}`;
+  return fold({ title: `🏦 대출${settings.bank ? ` <small class="fold-sub">${esc(settings.bank)} 주담대</small>` : ''}`, sum: won(f.loanBal) }, body);
 }
 
 export function renderHome(state) {

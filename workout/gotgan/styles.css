@@ -648,3 +648,18 @@ div.memo-box { display: block; }
 .nums b { color: var(--text); }
 .out2-amt { color: var(--text); }
 .mchip small.down { color: var(--grey-500); }
+
+/* ── v12: 연도별 표, 대출 금리 히스토리 ── */
+.ytbl { list-style: none; margin: 6px 0 0; padding: 0; }
+.ytbl li { display: grid; grid-template-columns: 56px repeat(4, 1fr); gap: 4px; align-items: center; text-align: right; font-size: var(--t7); }
+.ytbl li > :first-child { text-align: left; }
+.yth { padding: 0 0 8px; border-bottom: 1px solid var(--line); font-size: 11px !important; color: var(--grey-500); }
+.ytr { padding: 11px 0; color: var(--grey-700); }
+.ytr + .ytr { border-top: 1px solid var(--grey-100); }
+.ytr b { font-weight: 700; color: var(--text); }
+.ytr .yc { font-weight: 700; color: var(--text); }
+.ytr .yc small { display: block; margin-top: 1px; font-size: 10.5px; font-weight: 500; color: var(--grey-500); }
+.rate-title { margin-top: 20px !important; }
+.rate-hist li { padding: 6px 0; }
+.rate-hist .name { font-size: var(--t7); color: var(--grey-600); }
+.rate-hist .amt { font-size: var(--t7); font-weight: 600; color: var(--grey-700); }
