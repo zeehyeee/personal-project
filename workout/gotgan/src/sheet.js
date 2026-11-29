@@ -8,6 +8,16 @@ const num = (v) => {
 };
 const int = (v) => parseInt(String(v ?? '').replace(/[^0-9]/g, ''), 10) || 0;
 const str = (v) => String(v ?? '').trim();
+// 시트 날짜 → 'YYYY-MM-DD'. 시트가 날짜 칸을 UTC 시각(…T15:00:00Z)으로 보내면 한국 날짜로 되돌린다
+export function dateStr(v) {
+  const s = str(v);
+  if (!s) return '';
+  if (/^\d{4}-\d{1,2}(-\d{1,2})?$/.test(s)) return s.split('-').map((x, i) => (i ? x.padStart(2, '0') : x)).join('-');
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return s;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const ymStr = (v) => dateStr(v).slice(0, 7);
 
 // House 탭 한 행 → 기록 1건. 총계 행·빈 행은 버린다
 export function parseHouse(rows) {
@@ -60,8 +70,9 @@ export function parseSettings(rows) {
     yearGoal: n('yearGoal'),
     totalLoan: n('totalLoan'),
     buyPrice: n('buyPrice'),
-    loanStart: out.loanStart ? str(out.loanStart).slice(0, 7) : null,
-    loanEnd: out.loanEnd ? str(out.loanEnd).slice(0, 7) : null,
+    loanStart: out.loanStart ? ymStr(out.loanStart) : null,
+    loanEnd: out.loanEnd ? ymStr(out.loanEnd) : null,
+    loanEndDate: out.loanEnd ? dateStr(out.loanEnd) : null,
     monthlyPrincipal: n('monthlyPrincipal'),
     monthlyTotal: n('monthlyTotal'),
     bank: out.bank ? str(out.bank) : '',
@@ -69,7 +80,7 @@ export function parseSettings(rows) {
     isaLimitYear: n('isaLimitYear'),
     irpTaxLimit: n('irpTaxLimit'),
     longGoal: n('longGoal'),
-    longGoalDate: out.longGoalDate ? str(out.longGoalDate).slice(0, 7) : null,
+    longGoalDate: out.longGoalDate ? ymStr(out.longGoalDate) : null,
     monthlyIncome: n('monthlyIncome'),
     monthlyFixed: n('monthlyFixed'),
     bonusYear: n('bonusYear'),
@@ -82,8 +93,8 @@ export function parseSettings(rows) {
 
 export function parseLoanRates(rows) {
   return (rows || []).filter((r) => r['시작월']).map((r) => ({
-    start: str(r['시작월']).slice(0, 7),
-    end: r['종료월'] ? str(r['종료월']).slice(0, 7) : null,
+    start: ymStr(r['시작월']),
+    end: r['종료월'] ? ymStr(r['종료월']) : null,
     rate: num(r['금리']),
   }));
 }

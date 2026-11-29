@@ -391,3 +391,26 @@ main.sub { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .yrow.future { cursor: default; color: var(--grey-300); }
 .yrow.future .ym, .yrow.future .yv, .yrow.future .ybar b { color: var(--grey-300); }
 .yrow.extra { cursor: default; border-top: 1px solid var(--line); margin-top: 4px; }
+
+/* ── 홈 v5: 모은 돈·쓴 돈·늘어난 돈 표, 대출 상세, 이동하기 묶음 ── */
+.yrow, .yhead { grid-template-columns: 52px 1fr 1fr 1fr; }
+.yhead span:not(:first-child) { text-align: right; }
+.yv.dim { color: var(--grey-400); font-weight: 500; }
+.yv.strong { font-weight: 700; }
+.ym small { display: block; font-size: 10.5px; color: var(--primary); }
+.yrow.total { cursor: default; border-top: 1px solid var(--line); margin-top: 2px; font-weight: 700; }
+.yrow.total .ym { color: var(--text); font-weight: 700; }
+.lgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lcell span { display: block; font-size: var(--t8); color: var(--muted); }
+.lcell b { display: block; margin-top: 2px; font-size: var(--t6); font-weight: 700; }
+.lcell small { font-size: var(--t8); font-weight: 600; }
+.fold-sub { font-size: var(--t7); font-weight: 400; color: var(--muted); margin-left: 4px; }
+.nav-list { padding: 4px 16px; }
+.nav-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 0; text-align: left; }
+.nav-row + .nav-row { border-top: 1px solid var(--line); }
+.nav-row .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--grey-100); }
+.nav-row > span:nth-child(2) { flex: 1; min-width: 0; }
+.nav-row b { display: block; font-size: var(--t6); }
+.nav-row small { display: block; margin-top: 2px; font-size: var(--t7); color: var(--grey-600); }
+.nav-row .chev { color: var(--grey-400); }
+.new-dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--primary); vertical-align: 3px; }
