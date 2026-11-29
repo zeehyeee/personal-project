@@ -158,7 +158,9 @@ test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한�
   const c = investCheck({ months, settings: { targetStockRatio: 10 } }, ym(2026, 2));
   assert.equal(c.ratios[0].name, '주식');
   assert.equal(Math.round(c.stockRet * 1000), Math.round((3700000 - 3400000) / 3400000 * 1000));
-  assert.match(fullSummary({ months, settings: {} }, ym(2026, 2)), /주식 \(함께\): 원금 340만 → 370만/);
+  const sum = fullSummary({ months, settings: { noUpdateWho: ['나'] } }, ym(2026, 2));
+  assert.match(sum, /주식 · 함께: 370만 \/ 340만 \/ \+8\.8%/);
+  assert.doesNotMatch(sum, /S&P/);
 });
 
 test('이동: 계좌 사이에 옮긴 돈은 모은 돈·쓴 돈이 아니다', () => {

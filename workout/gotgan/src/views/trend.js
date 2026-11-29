@@ -88,7 +88,7 @@ export function goalFold(state) {
   const behind = !lp.done && lp.projected < lp.goal;
   const rateTxt = lp.rate != null ? `연 ${(lp.rate * 100).toFixed(1)}%` : null;
   const say = lp.done ? '🎉 목표를 이미 넘었어요'
-    : behind ? `저축만으로는 ${lp.end.year}년 ${lp.end.month}월에 ${won(lp.projected)}이에요. 월 ${won(lp.need - lp.avg)}을 더 모으거나${rateTxt ? `, 투자 수익이 ${rateTxt}면` : ''} 목표에 닿아요`
+    : behind ? `저축만으로는 ${lp.end.year}년 ${lp.end.month}월에 ${won(lp.projected)}이에요. 월 ${won(lp.need - lp.avg)}을 더 모으거나${rateTxt ? `, 금융자산이 ${rateTxt}씩 불어나야` : ''} 목표에 닿아요`
       : `저축만으로도 ${lp.reachAt.year}년 ${lp.reachAt.month}월에 도착해요`;
   const row = (name, sub, v) => `<li><span class="n">${name}${sub ? `<small>${sub}</small>` : ''}</span><b>${v}</b></li>`;
   const body = `
@@ -100,7 +100,7 @@ export function goalFold(state) {
       ${row('지금 저축 페이스', '', `월 ${won(lp.avg)}`)}
       ${lp.need ? row('목표까지 필요한 저축', '', `월 ${won(lp.need)}`) : ''}
       ${row(`저축만으로 ${lp.end.year}년 ${lp.end.month}월`, '', won(lp.projected))}
-      ${behind && rateTxt ? row('필요한 투자 수익률', '', rateTxt) : ''}
+      ${behind && rateTxt ? row('필요한 수익률 (금융자산)', '', rateTxt) : ''}
     </ul>
     <p class="say-box">${say}</p>
     ${lp.milestones.length || lp.ahead.length ? `<p class="grp" style="margin-top:18px">이정표</p><ul class="nums nums-sub" style="margin-top:4px">

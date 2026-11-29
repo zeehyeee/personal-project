@@ -89,6 +89,9 @@ export function parseSettings(rows) {
     monthlyFixed: n('monthlyFixed'),
     bonusYear: n('bonusYear'),
     bonusMonth: n('bonusMonth'),
+    // AI 요약용: 평가액을 업데이트하지 않는 사람(쉼표로 여러 명), 자유 메모
+    noUpdateWho: out.noUpdateWho ? str(out.noUpdateWho).split(',').map((x) => x.trim()).filter(Boolean) : [],
+    aiNote: out.aiNote ? str(out.aiNote) : '',
     targetStockRatio: n('targetStockRatio'),
     targetSaveRatio: n('targetSaveRatio'),
     targetPensionRatio: n('targetPensionRatio'),

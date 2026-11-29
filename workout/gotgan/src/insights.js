@@ -1,6 +1,7 @@
 // 판단에 쓰는 계산: 올해 목표 페이스, 장기 목표, 저축률, 비상금 몇 개월, 투자 점검, 월간 리포트 문장
 import { monthFlow, allMonths, fromYm, ym, reasonOf, issueOf } from './flow.js';
 import { won, signed, pct } from './fmt.js';
+import { accName } from './ui.js';
 
 const atYm = (s) => { const [y, m] = String(s || '').split('-').map(Number); return y && m ? ym(y, m) : null; };
 
@@ -62,7 +63,8 @@ export function paceText(p) {
 
 // 장기 목표 (순자산 longGoal 을 longGoalDate 까지)
 // 페이스 = 최근 12개월 평균 저축(모은 돈 − 쓴 돈). 투자 수익은 해마다 크게 흔들려서 페이스에 섞지 않고,
-// 저축만으로 모자란 만큼을 채우려면 연 몇 % 수익이 필요한지(rate)로 따로 보여준다
+// 목표에 닿으려면 금융자산이 연 몇 % 불어나야 하는지(rate)로 따로 보여준다.
+// 수익률은 금융자산(주택 지불금 뺀 것)과 그 저축에만 붙는다: 주택 지불금·주택 원금 상환은 수익이 없다
 export function longPace(months, settings, k) {
   const goal = settings.longGoal;
   const end = atYm(settings.longGoalDate);
@@ -75,7 +77,11 @@ export function longPace(months, settings, k) {
   const left = Math.max(0, goal - now.netWorth);
   const monthsLeft = Math.max(0, end - k);
   const out = { goal, endK: end, end: fromYm(end), nw: now.netWorth, left, monthsLeft, avg, projected: now.netWorth + avg * monthsLeft, need: monthsLeft ? left / monthsLeft : null };
-  out.rate = requiredRate(now.netWorth, avg, monthsLeft, goal);
+  const houseNow = now.accounts.filter((a) => a.cat === 'house').reduce((s, a) => s + a.bal, 0);
+  const houseAvg = recent.length ? recent.reduce((s, f) => s + f.accounts.filter((a) => a.cat === 'house').reduce((t, a) => t + a.dep, 0), 0) / recent.length : 0;
+  out.fin = now.netWorth - houseNow;
+  out.houseAvg = houseAvg;
+  out.rate = requiredRate(out.fin, avg - houseAvg, monthsLeft, goal - houseNow - houseAvg * monthsLeft);
   if (!left) out.done = true;
   else if (avg > 0) out.reachAt = fromYm(k + Math.ceil(left / avg));
   // 1억 단위 이정표: 지난 것(넘은 달)과 다음 것
@@ -94,7 +100,7 @@ export function longPace(months, settings, k) {
   return out;
 }
 
-// 지금 순자산 + 매달 저축 avg 로 n 달 뒤 goal 에 닿으려면 필요한 연 수익률 (저축만으로 되면 0, 못 구하면 null)
+// 지금 금액 nw + 매달 저축 avg 로 n 달 뒤 goal 에 닿으려면 필요한 연 수익률 (저축만으로 되면 0, 못 구하면 null)
 export function requiredRate(nw, avg, n, goal) {
   const fv = (m) => (m ? nw * (1 + m) ** n + (avg * ((1 + m) ** n - 1)) / m : nw + avg * n);
   if (!n || fv(0) >= goal) return 0;
@@ -136,19 +142,21 @@ export function depositRun(months, key, k) {
 
 // 투자 점검: 비율 vs 목표 비율, 수익률, 기간별 투자 손익, 검토 신호. 판단은 사람이 하고 앱은 사실과 신호만
 const RATIO_CATS = [['stock', '주식', 'targetStockRatio'], ['save', '현금', 'targetSaveRatio'], ['pension', '연금', 'targetPensionRatio']];
+// 비율·수익률에서는 ISA 를 주식으로 본다 (시트 항목은 '연금'이어도. 사용자 결정)
+export const ratioCat = (a) => (/ISA/i.test(a.sub) ? 'stock' : a.cat);
 export function investCheck(model, k) {
   const { months, settings } = model;
   const f = monthFlow(months, k);
   const pool = f.accounts.filter((a) => ['stock', 'save', 'pension'].includes(a.cat));
   const total = pool.reduce((s, a) => s + a.bal, 0) || 1;
   const ratios = RATIO_CATS.map(([cat, name, key]) => {
-    const bal = pool.filter((a) => a.cat === cat).reduce((s, a) => s + a.bal, 0);
+    const bal = pool.filter((a) => ratioCat(a) === cat).reduce((s, a) => s + a.bal, 0);
     const share = (bal / total) * 100;
     const target = settings[key] ?? null;
     return { cat, name, bal, share, target, diff: target == null ? null : share - target };
   });
   const accounts = f.accounts.filter((a) => (a.cat === 'stock' || a.cat === 'pension') && a.principal > 0)
-    .map((a) => ({ sub: a.sub, who: a.who, cat: a.cat, bal: a.bal, principal: a.principal, ret: (a.bal - a.principal) / a.principal }));
+    .map((a) => ({ sub: a.sub, who: a.who, cat: ratioCat(a), bal: a.bal, principal: a.principal, ret: (a.bal - a.principal) / a.principal, dep: a.depRegular }));
   const stockAcc = accounts.filter((a) => a.cat === 'stock');
   const stockPrincipal = stockAcc.reduce((s, a) => s + a.principal, 0);
   const stockRet = stockPrincipal ? (stockAcc.reduce((s, a) => s + a.bal, 0) - stockPrincipal) / stockPrincipal : null;
@@ -209,30 +217,64 @@ export function todos(model, k) {
   return out;
 }
 
-// AI와 상의할 때 붙여넣을 전체 요약 (사실만)
+// AI와 상의할 때 붙여넣을 전체 요약 (사실만, 판단은 AI와 사람이)
+// 원칙: 숫자의 범위를 밝힌다(금융자산 vs 주택), 업데이트 안 하는 평가액은 표시, 질문에 특정 상품을 넣지 않는다
 export function fullSummary(model, k) {
-  const { months, settings } = model;
+  const { months, settings, loanRates = [] } = model;
   const f = monthFlow(months, k);
   const c = investCheck(model, k);
   const em = emergency(f, settings);
-  const pace = yearPace(months, f.year, settings, k);
   const lp = longPace(months, settings, k);
   const pctTxt = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
-  const L = [
-    `[바다네 곳간 · ${f.year}년 ${f.month}월 말 기준]`,
-    `순자산 ${won(f.netWorth)} (가용 자산 ${won(f.liquid.bal)} / 장기 자산 ${won(f.locked.bal)}) · 집 시세 없이 주택 지불금만`,
-  ];
-  if (f.loanBal != null) L.push(`남은 대출 ${won(f.loanBal)}`);
-  if (pace) L.push(`${f.year}년 총 모은 돈 ${won(pace.saved)}${pace.goal ? ` / 목표 ${won(pace.goal)} (${pct(pace.saved, pace.goal)}%) · ${paceText(pace)}` : ''}`);
-  if (lp) L.push(`장기 목표 ${lp.end.year}년 ${lp.end.month}월까지 ${won(lp.goal)} · 남은 ${won(lp.left)} · 최근 1년 월평균 저축(모은 돈 − 쓴 돈) ${won(lp.avg)}${lp.rate ? ` · 저축만으로 모자란 만큼을 채우려면 연 ${(lp.rate * 100).toFixed(1)}% 투자 수익 필요` : ''}`);
-  L.push('', `${f.month}월: 모은 돈 ${won(f.deposit)} · 투자 수익 ${signed(f.profit)} · 쓴 돈 ${won(f.spent)} → 총 모은 돈 ${signed(f.grown)}`);
-  L.push('', '자산 비율 (주식·현금·연금 안에서, 집 제외)', ...c.ratios.map((r) => `- ${r.name} ${won(r.bal)} · ${r.share.toFixed(1)}%${r.target != null ? ` (목표 ${r.target}%, ${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(1)}%p)` : ''}`));
-  if (c.accounts.length) L.push('', '계좌별 수익률 (원금 대비)', ...c.accounts.map((a) => `- ${a.sub}${a.who !== 'with' ? `(${a.who})` : ''}: 원금 ${won(a.principal)} → ${won(a.bal)} (${pctTxt(a.ret)})`));
-  L.push(`투자 수익: ${c.gains.map((g) => `최근 ${g.n}개월 ${signed(g.gain)}`).join(' · ')}`);
-  if (em) L.push(`비상금 ${won(em.bal)}${em.months != null ? ` · 필수 고정지출 ${won(em.fixed)} 기준 ${em.months.toFixed(1)}개월` : ''}`);
-  for (const l of limits(months, f.year, settings, k)) L.push(`${l.name}: 올해 ${won(l.used)} / ${won(l.limit)}`);
-  const t = todos(model, k).filter((x) => x.emoji !== '✍️' && x.emoji !== '✏️');
-  if (t.length) L.push('', '앱이 본 손볼 것', ...t.map((x) => `- ${x.text}${x.sub ? ` (${x.sub})` : ''}`));
-  L.push('', '이 상황에서 다음 달에 무엇을 하면 좋을지, 리밸런싱이나 수익 실현이 필요하면 어디로 옮길지(예: S&P500 ETF) 같이 생각해 줘.');
+  const stale = settings.noUpdateWho || [];
+  const nameOf = (a) => `${accName(a)}${a.who && a.who !== 'with' ? ` · ${a.who}` : ' · 함께'}`;
+  const house = f.accounts.filter((a) => a.cat === 'house').reduce((s, a) => s + a.bal, 0);
+  const next = fromYm(k + 1);
+  const L = [`[바다네 곳간 · ${f.year}년 ${f.month}월 말 기준 · 숫자는 시트 기록]`, ''];
+
+  L.push('■ 순자산', `- ${won(f.netWorth)} = 금융자산 ${won(f.netWorth - house)} + 주택 지불금 ${won(house)} (집 시세 미반영, 대출은 빼지 않음)`);
+  if (f.loanBal != null) {
+    const rate = (loanRates.find((r) => !r.end) || loanRates.at(-1))?.rate;
+    L.push(`- 남은 대출 ${won(f.loanBal)}${rate != null ? ` · 금리 ${rate}%` : ''}${settings.monthlyTotal ? ` · 월 원리금 ${won(settings.monthlyTotal)}` : ''}${settings.monthlyPrincipal ? `(원금 ${won(settings.monthlyPrincipal)})` : ''}`);
+  }
+
+  L.push('', '■ 한 달 돈 흐름');
+  if (settings.monthlyIncome || settings.monthlyFixed) L.push(`- 수입 ${settings.monthlyIncome ? won(settings.monthlyIncome) : '—'} · 필수 고정지출 ${settings.monthlyFixed ? won(settings.monthlyFixed) : '—'} (대출 상환 포함)`);
+  const regular = f.accounts.filter((a) => a.depRegular > 0).sort((a, b) => b.depRegular - a.depRegular);
+  if (regular.length) L.push(`- ${f.month}월 정기 납입 ${won(regular.reduce((s, a) => s + a.depRegular, 0))}: ${regular.map((a) => `${nameOf(a)} ${won(a.depRegular)}`).join(', ')}`);
+  for (const a of f.side) L.push(`- 따로 보는 통장(순자산 미포함): ${accName(a)} ${won(a.bal)}`);
+
+  const yf = allMonths(months).filter((x) => fromYm(x).year === f.year && x <= k).map((x) => monthFlow(months, x));
+  const ys = (g) => yf.reduce((s, x) => s + g(x), 0);
+  const grown = ys((x) => x.grown);
+  L.push('', `■ 올해 (${yf[0]?.month ?? 1}~${f.month}월)`, `- 모은 돈 ${won(ys((x) => x.deposit))} · 쓴 돈 ${won(ys((x) => x.spent))} · 투자 수익 ${signed(ys((x) => x.profit))} → 총 모은 돈 ${signed(grown)}${settings.yearGoal ? ` (연 목표 ${won(settings.yearGoal)}의 ${pct(grown, settings.yearGoal)}%)` : ''}`);
+  L.push(`- ${f.month}월: 모은 돈 ${won(f.deposit)} · 쓴 돈 ${won(f.spent)} · 투자 수익 ${signed(f.profit)} → 총 모은 돈 ${signed(f.grown)}`);
+
+  if (lp) {
+    L.push('', `■ 장기 목표: ${lp.end.year}년 ${lp.end.month}월까지 순자산 ${won(lp.goal)} (남은 ${won(lp.left)}, ${lp.monthsLeft}개월)`);
+    L.push(`- 최근 1년 월평균 저축(모은 돈 − 쓴 돈) ${won(lp.avg)}, 이 중 주택 원금 ${won(lp.houseAvg)}`);
+    L.push(`- 저축만으로 ${lp.end.year}년 ${lp.end.month}월 ${won(lp.projected)}${lp.rate ? ` · 기한 안에 닿으려면 금융자산이 연 ${(lp.rate * 100).toFixed(1)}%씩 불어나야 함` : ''}`);
+  }
+
+  L.push('', '■ 자산 비율 (금융자산 안에서, ISA는 주식으로)', ...c.ratios.map((r) => `- ${r.name} ${won(r.bal)} · ${r.share.toFixed(1)}%${r.target != null ? ` (목표 ${r.target}%, ${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(1)}%p)` : ''}`));
+  if (c.accounts.length) {
+    L.push('', '■ 계좌별 (평가액 / 원금 / 수익률)');
+    for (const a of c.accounts) {
+      const noUpd = stale.includes(a.who);
+      L.push(`- ${nameOf(a)}: ${won(a.bal)} / ${won(a.principal)} / ${noUpd ? '평가액 업데이트 안 함' : pctTxt(a.ret)}`);
+    }
+    if (c.accounts.some((a) => stale.includes(a.who))) L.push(`- ${stale.join(', ')} 계좌는 평가액을 업데이트하지 않아요. 수익률 0%·평가 변화는 실제 성과가 아니에요`);
+  }
+
+  L.push('', '■ 안전망');
+  if (em) L.push(`- 비상금 ${won(em.bal)}${em.months != null ? ` = 필수 고정지출 ${em.months.toFixed(1)}개월치` : ''}${em.goal ? ` (목표 ${won(em.goal)})` : ''}`);
+  for (const l of limits(months, f.year, settings, k)) L.push(`- ${l.name}: 올해 ${won(l.used)} / ${won(l.limit)}${l.id === 'irp' ? ' (12월 31일까지)' : ''}`);
+  if (settings.bonusYear && settings.bonusMonth) L.push('', '■ 계획', `- 성과급 매년 ${settings.bonusMonth}월 ${won(settings.bonusYear)}`);
+  if (settings.aiNote) L.push('', '■ 메모', settings.aiNote);
+
+  L.push('', `질문: ${next.month}월에 남는 돈과 지금 자산을 어떻게 두면 좋을지 우선순위와 금액으로 같이 생각해 줘.`,
+    '1. 비상금 · 연금 세액공제 · 투자 중 어디에 얼마씩',
+    '2. 자산 비율이 목표와 다른 부분을 조정할지, 한다면 무엇을 어디로',
+    `3. 장기 목표${lp ? `(${lp.end.year}년 ${won(lp.goal)})` : ''}에 맞추려면 저축 · 기한 · 투자 중 무엇을 바꿔야 할지`);
   return L.join('\n');
 }

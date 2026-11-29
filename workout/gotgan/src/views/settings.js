@@ -9,11 +9,12 @@ const KEYS = [
   ['bonusYear', '성과급 (페이스 예상)', '원'], ['bonusMonth', '성과급 받는 달', '1~12'],
   ['emergencyGoal', '비상금 목표', '원'], ['targetStockRatio', '목표 비율: 주식', '%'], ['targetSaveRatio', '목표 비율: 현금', '%'], ['targetPensionRatio', '목표 비율: 연금', '%'],
   ['isaLimitYear', 'ISA 연 한도', '원'], ['irpTaxLimit', 'IRP 세액공제 한도', '원'],
+  ['noUpdateWho', 'AI 요약: 평가액 업데이트 안 하는 사람', '이름, 쉼표로'], ['aiNote', 'AI 요약에 붙일 메모', '글'],
 ];
 function keysCard(state) {
   const s = state.model?.settings || {};
   return `<section class="card"><h2>시트 설정값</h2><p class="muted" style="margin:4px 0 10px">시트 Settings 탭의 키 / 값. 비어 있으면 그 카드만 숨겨요</p>
-    <ul class="rows">${KEYS.map(([k, name, ex]) => `<li><span class="name">${name}<small>${k} · ${ex}</small></span><span class="amt ${s[k] == null || s[k] === '' ? 'muted' : ''}">${s[k] == null || s[k] === '' ? '비어 있음' : esc(String(s[k]))}</span></li>`).join('')}</ul></section>`;
+    <ul class="rows">${KEYS.map(([k, name, ex]) => { const v = Array.isArray(s[k]) ? s[k].join(', ') : s[k]; const empty = v == null || v === ''; return `<li><span class="name">${name}<small>${k} · ${ex}</small></span><span class="amt ${empty ? 'muted' : ''}">${empty ? '비어 있음' : esc(String(v))}</span></li>`; }).join('')}</ul></section>`;
 }
 
 export function renderSettings(state) {
@@ -42,7 +43,7 @@ export function renderSettings(state) {
         <li><b>가용 자산 / 장기 자산</b><small>현금·비상금·주식 / ISA·IRP·퇴직연금·주택 지불금</small></li>
         <li><b>따로 보는 통장</b><small>이름에 '여행'이 들어간 통장은 쓰려고 모으는 돈이라 모은 돈·순자산·목표에서 빼요</small></li>
         <li><b>올해 페이스</b><small>올해 총 모은 돈에서 스팟 납입(성과급 등)을 뺀 월평균으로 연말까지 잇고, 아직 안 받은 성과급(bonusYear·bonusMonth)을 더해 목표를 넘는 달을 예상해요</small></li>
-        <li><b>장기 목표 페이스</b><small>최근 1년 한 달 평균 저축(모은 돈 − 쓴 돈)으로 이어 가요. 투자 수익은 해마다 흔들려서 섞지 않고, 저축만으로 모자란 만큼을 채우려면 연 몇 % 수익이 필요한지 따로 보여줘요</small></li>
+        <li><b>장기 목표 페이스</b><small>최근 1년 한 달 평균 저축(모은 돈 − 쓴 돈)으로 이어 가요. 투자 수익은 섞지 않고, 기한 안에 닿으려면 금융자산(주택 지불금 제외)이 연 몇 % 불어나야 하는지 따로 보여줘요. 비율·수익률에서 ISA는 주식으로 봐요</small></li>
         <li><b>비상금 몇 개월</b><small>비상금 ÷ 필수 고정지출(monthlyFixed)</small></li>
         <li><b>첫 달·입력 전 계좌</b><small>지난달 잔액이 없으면 비교할 수 없어 모은 돈만 세요</small></li>
       </ul>
