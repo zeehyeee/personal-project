@@ -25,7 +25,8 @@ export function indexMonths(entries) {
     if (!months.has(k)) months.set(k, new Map());
     const accs = months.get(k);
     const key = accKey(e);
-    const a = accs.get(key) || { key, cat: e.cat, sub: e.sub, who: e.who, dep: 0, depRegular: 0, out: 0, move: 0, bal: null, balSpot: null, principal: 0, realized: 0, descs: [] };
+    const a = accs.get(key) || { key, cat: e.cat, sub: e.sub, who: e.who, dep: 0, depRegular: 0, out: 0, move: 0, spentIn: null, bal: null, balSpot: null, principal: 0, realized: 0, descs: [] };
+    if (e.spent != null) a.spentIn = (a.spentIn || 0) + e.spent; // 시트에 직접 적은 쓴 돈
     if (e.move) a.move += e.m; // 옮겨 온 돈(+)·옮겨 간 돈(−)은 따로 센다
     else if (e.m > 0) { a.dep += e.m; if (!e.spot) a.depRegular += e.m; } else if (e.m < 0) a.out += -e.m;
     if (e.spot || e.move) { if (e.bal) a.balSpot = e.bal; } else a.bal = e.bal;
@@ -56,6 +57,11 @@ export function monthFlow(months, k) {
     const row = { ...a, group: groupOf(a.cat), prevBal: p?.bal ?? null, delta, d, saved: 0, spent: 0, gain: 0, repaid: 0, known };
     if (a.cat === 'loan') {
       row.repaid = known ? p.bal - a.bal : 0;
+    } else if (a.spentIn != null) {
+      // 시트 '쓴 돈' 열에 직접 적었으면 그대로 쓴다. 저축 통장은 남는 차이가 이자·기타(투자 수익)로 보인다
+      row.spent = a.spentIn;
+      if (a.cat === 'save' || a.cat === 'house') row.saved = known ? d : a.dep - a.spentIn;
+      else { row.saved = a.dep - a.spentIn; row.gain = known ? d - row.saved : 0; }
     } else if (!known) {
       // 새 계좌: 넣은 돈만 모은 돈 (옮겨 온 돈은 빼고)
       row.saved = a.dep - a.out;

@@ -37,6 +37,8 @@ export function parseHouse(rows) {
         bal: num(r['평가금액']) || principal,
         principal,
         realized: num(r['실현수익']),
+        // '쓴 돈' 열(선택): 직접 적은 쓴 돈. 비어 있으면 null → 잔액으로 추정
+        spent: str(r['쓴 돈']) === '' ? null : Math.round(num(r['쓴 돈'])),
         spot: str(r['구분']) === '스팟성',
         // 계좌 사이에 옮긴 돈 (퇴직금 전환, 매도 후 다시 저축 등): 모은 돈·쓴 돈이 아니다
         move: str(r['구분']) === '이동',
