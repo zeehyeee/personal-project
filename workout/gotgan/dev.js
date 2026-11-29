@@ -9,7 +9,8 @@ const PORT = Number(process.env.PORT) || 5174;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  // 배포 주소처럼 /gotgan/ 아래로도 열리게 (index.html 의 <base href="/gotgan/">)
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/gotgan(\/|$)/, '/');
   const file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
   if (!file.startsWith(ROOT)) return res.writeHead(403).end();
   try {
