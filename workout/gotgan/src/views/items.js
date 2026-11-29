@@ -2,7 +2,7 @@
 import { monthFlow, allMonths, ym, fromYm, CAT_COLOR, CAT_NAME } from '../flow.js';
 import { emergency } from '../insights.js';
 import { bigWon, won, signed, esc } from '../fmt.js';
-import { stackBars, lineChart } from '../chart.js';
+import { stackBars, monthBars } from '../chart.js';
 import { ICONS, accName, whoTag } from '../ui.js';
 import { numbers, monthMemo, outsCard } from './month.js';
 
@@ -60,43 +60,34 @@ function monthStrip(state) {
   return `<div class="chips-row month-strip">${allMonths(months).map((k, i) => {
     const x = monthFlow(months, k);
     const label = x.month === 1 || i === 0 ? `${String(x.year).slice(2)}년 ${x.month}월` : `${x.month}월`;
-    return `<button class="mchip" data-action="pick-month" data-k="${k}" aria-pressed="${k === state.k}"><b>${label}</b><small class="${x.grown < 0 ? 'down' : ''}">${signed(x.grown)}</small></button>`;
+    return `<button class="mchip" data-action="pick-month" data-k="${k}" aria-pressed="${k === state.k}"><b>${label}</b><small>${won(x.deposit)}</small></button>`;
   }).join('')}</div>`;
 }
 
-// 올해 총 모은 돈 누적 선: 고른 달이 어디까지 왔나 (목표가 있으면 점선)
-function yearLine(state, f) {
+// 올해 달마다 모은 돈(위)·쓴 돈(아래) 막대: 쓴 돈이 생긴 달에도 꾸준히 모은 게 보이게. 누적은 홈 올해 카드에
+function yearBars(state, f) {
   const { months, settings } = state.model;
-  const ks = Array.from({ length: 12 }, (_, i) => (months.has(ym(f.year, i + 1)) ? ym(f.year, i + 1) : null));
-  let cum = 0;
-  const values = ks.map((k) => (k == null || k > f.k ? null : (cum += monthFlow(months, k).grown)));
-  const rest = ks.map((k) => null);
-  // 고른 달 뒤로 이미 기록된 달은 흐리게 이어서
-  let c2 = cum;
-  let started = false;
-  ks.forEach((k, i) => {
-    if (k === f.k) { rest[i] = cum; started = true; } else if (started && k != null) rest[i] = (c2 += monthFlow(months, k).grown);
+  const items = Array.from({ length: 12 }, (_, i) => {
+    const k = ym(f.year, i + 1);
+    if (!months.has(k)) return null;
+    const x = monthFlow(months, k);
+    return { k, month: i + 1, up: x.deposit, down: x.spent };
   });
-  return lineChart({
-    slots: 12, height: 140, yMin: Math.min(0, ...values.filter((v) => v != null), ...rest.filter((v) => v != null)), showMax: false,
-    labels: Array.from({ length: 12 }, (_, i) => (i + 1 === f.month || [0, 5, 11].includes(i) ? `${i + 1}월` : '')),
-    series: [{ values, color: 'var(--primary)', area: true, dots: true, width: 2.2 }, { values: rest, color: 'var(--grey-300)', width: 1.6, dashed: true }],
-    ks, selectedK: f.k,
-    guides: settings.yearGoal ? [{ v: settings.yearGoal, label: `목표 ${won(settings.yearGoal)}`, color: 'var(--grey-500)' }] : [],
-  });
+  return monthBars(items, { selectedK: f.k, goal: settings.monthGoal || null });
 }
 
 export function renderItems(state) {
   const { months, settings } = state.model;
   const f = monthFlow(months, state.k);
   const yearFlows = allMonths(months).filter((x) => Math.floor(x / 12) === f.year && x <= f.k).map((x) => monthFlow(months, x));
-  const ytd = yearFlows.reduce((t, x) => t + x.grown, 0);
+  const ytd = yearFlows.reduce((t, x) => t + x.deposit, 0);
   return `${monthStrip(state)}
     ${f.missing.length ? `<div class="status"><span>${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''}는 아직 입력 전이에요</span></div>` : ''}
     <section class="card">
-      <div class="eyebrow">${f.month}월 총 모은 돈 <span>올해 누적 ${won(ytd)}</span></div>
-      <div class="big ${f.grown < 0 ? 'down' : ''}">${bigWon(signed(f.grown))}</div>
-      <div class="ytd">${yearLine(state, f)}</div>
+      <div class="eyebrow">${f.month}월 모은 돈 <span>올해 ${won(ytd)}</span></div>
+      <div class="big">${bigWon(won(f.deposit))}</div>
+      <div class="ytd">${yearBars(state, f)}</div>
+      <div class="legend"><span><i class="lsq" style="background:var(--primary)"></i>모은 돈</span><span><i class="lsq" style="background:var(--grey-400)"></i>쓴 돈</span>${settings.monthGoal ? `<span><i class="ldash"></i>월 목표 ${won(settings.monthGoal)}</span>` : ''}</div>
       ${numbers(f)}
       ${monthMemo(state, f)}
     </section>

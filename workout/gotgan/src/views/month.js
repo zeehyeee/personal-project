@@ -22,13 +22,14 @@ function editor(key, value, placeholder, { chips = true, full = false } = {}) {
   </form>`;
 }
 
-// 숫자 세 줄 (막대 없이): 모은 돈 · 투자 수익 · 쓴 돈
+// 그 달 계산 줄 (홈 올해 카드와 같은 순서): 모은 돈 − 쓴 돈 = 저축 ± 투자 수익 = 총 모은 돈
 export function numbers(f) {
-  const row = (name, text, cls = '') => `<li><span class="n">${name}</span><b class="${cls}">${text}</b></li>`;
-  return `<ul class="nums">
-    ${row('모은 돈', won(f.deposit))}
-    ${row('투자 수익', f.profit ? signed(f.profit) : '0')}
-    ${row('쓴 돈', f.spent ? `−${won(f.spent)}` : '0')}
+  const row = (cls, name, text) => `<li class="${cls}"><span class="n">${name}</span><b>${text}</b></li>`;
+  return `<ul class="nums ladder-m">
+    ${row('', '쓴 돈', f.spent ? `−${won(f.spent)}` : '0')}
+    ${row('strong', '저축', won(f.deposit - f.spent))}
+    ${row('', '투자 수익', f.profit ? signed(f.profit) : '0')}
+    ${row('strong', '총 모은 돈', signed(f.grown))}
   </ul>`;
 }
 
@@ -54,5 +55,5 @@ export function outsCard(state, f) {
     </li>`;
   }).join('');
   return `<div class="grp-head"><b>쓴 돈</b></div>
-    <section class="card list-card">${outs.length > 1 ? `<div class="blk-head"><b>−${won(f.spent)}</b><span>이번 달 꺼낸 돈 ${outs.length}건</span></div>` : ''}<ul class="outs2">${items}</ul></section>`;
+    <section class="card list-card">${outs.length > 1 ? `<div class="blk-head"><b>−${won(f.spent)}</b><span>이번 달 꺼낸 돈 ${outs.length}건</span></div>` : ''}<ul class="outs2">${items}</ul>${outs.some((a) => a.sub.includes('비상금')) ? '<p class="blk-note role-note">비상금은 이런 때 쓰려고 모아 둔 돈이에요. 제 역할을 했어요 🌰</p>' : ''}</section>`;
 }
