@@ -120,8 +120,8 @@ test('금액 표기', () => {
   assert.equal(won(100000000), '1억');
 });
 
-test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한도·리포트', async () => {
-  const { goalStreak, yearPace, longPace, savingsRate, emergency, limits, report, records, investCheck, investSummary } = await import('../src/insights.js');
+test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한도·손볼 것', async () => {
+  const { goalStreak, yearPace, longPace, savingsRate, emergency, limits, todos, records, investCheck, fullSummary } = await import('../src/insights.js');
   const goal = 1500000;
   const f2 = monthFlow(months, ym(2026, 2));
   assert.equal(goalStreak(months, goal, ym(2026, 2)), 2);
@@ -145,17 +145,15 @@ test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한�
   assert.deepEqual(emergency(f2, { emergencyGoal: 1000000, monthlyFixed: 200000 }), { bal: 400000, prev: 1000000, goal: 1000000, pct: 40, months: 2, fixed: 200000, regular: 200000 });
   assert.deepEqual(limits(months, 2026, { irpTaxLimit: 9000000 }).map((l) => l.used), [200000]);
   const settings = { monthGoal: goal, yearGoal: 10000000, emergencyGoal: 1000000, monthlyFixed: 1000000 };
-  const r = report({ months, memos: {}, settings }, ym(2026, 2));
-  assert.match(r.title, /80만 썼고 총 89만 모았어요/);
-  assert.equal(f2.profit, 100000);
-  assert.equal(r.look[0].needReason, true);
-  assert.match(r.look[1].text, /0\.4개월치/);
-  assert.equal(r.unreasoned, 1);
+  const t = todos({ months, memos: {}, settings }, ym(2026, 2));
+  assert.match(t[0].text, /비상금이 필수 고정지출 0\.4개월치/);
+  assert.match(t.at(-1).text, /쓴 돈 1건의 사유가 비어 있어요/);
+  assert.equal(todos({ months, memos: { '2026-2|out:비상금 통장': '병원비' }, settings: {} }, ym(2026, 2)).length, 0);
   assert.equal(records(months, goal).longest, 2);
   const c = investCheck({ months, settings: { targetStockRatio: 10 } }, ym(2026, 2));
   assert.equal(c.ratios[0].name, '주식');
   assert.equal(Math.round(c.stockRet * 1000), Math.round((3700000 - 3400000) / 3400000 * 1000));
-  assert.match(investSummary({ months, settings: {} }, ym(2026, 2)), /주식 \(함께\): 원금 340만 → 370만/);
+  assert.match(fullSummary({ months, settings: {} }, ym(2026, 2)), /주식 \(함께\): 원금 340만 → 370만/);
 });
 
 test('이동: 계좌 사이에 옮긴 돈은 모은 돈·쓴 돈이 아니다', () => {

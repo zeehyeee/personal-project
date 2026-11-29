@@ -4,20 +4,17 @@ import { loadAll, saveMemo, parseHouse, parseMemos, parseSettings } from './shee
 import { indexMonths, allMonths, fromYm, ym } from './flow.js';
 import { demoHouse, DEMO_MEMOS, DEMO_SETTINGS } from './demo.js';
 import { renderHome } from './views/home.js';
-import { monthTitle } from './views/month.js';
-import { renderReport, reportText } from './views/report.js';
 import { renderTrend } from './views/trend.js';
 import { renderItems } from './views/items.js';
 import { renderCheck } from './views/check.js';
 import { renderSettings } from './views/settings.js';
-import { investSummary } from './insights.js';
+import { fullSummary } from './insights.js';
 import { ICONS, setWhoOrder } from './ui.js';
 import { esc } from './fmt.js';
 
 const URL_KEY = 'gotgan2:url';
 const OLD_KEY = 'gotgan2:old';
 const CACHE_KEY = 'gotgan2:cache';
-const SEEN_KEY = 'gotgan2:report-seen';
 const TABS = [['home', '홈', ICONS.home], ['items', '상세', ICONS.assets], ['trend', '추이', ICONS.trend], ['check', '점검', ICONS.check]];
 const root = document.getElementById('app');
 
@@ -45,16 +42,14 @@ const state = {
   trendRange: '1y',
   editing: null,
   saving: {},
-  reportSeen: store.get(SEEN_KEY),
   sync: { loading: false, loadedAt: null, error: null },
 };
 
-// 주소(#) = 화면. 탭: #items(상세, #month/2026-11 로 그 달) · #trend · #check / 한 단계 아래: #report/2026-11 · #settings
+// 주소(#) = 화면. 탭: #items(상세, #month/2026-11 로 그 달) · #trend · #check / 한 단계 아래: #settings
 function route() {
   const [name, arg] = location.hash.slice(1).split('/');
   const k = arg ? (([y, m]) => (y && m ? ym(y, m) : null))(arg.split('-').map(Number)) : null;
   if (name === 'month') return { name: 'items', sub: false, k };
-  if (name === 'report' && arg) return { name, sub: true, k };
   if (name === 'settings') return { name, sub: true };
   return { name: ['trend', 'items', 'check'].includes(name) ? name : 'home', sub: false };
 }
@@ -102,17 +97,12 @@ function render() {
   const active = document.activeElement?.closest?.('form[data-memo]')?.dataset.memo;
   const openFolds = [...root.querySelectorAll('details[open] > summary h2')].map((h) => h.textContent);
   if (r.k != null && state.model?.months.has(r.k)) state.k = r.k;
-  if (r.name === 'report' && state.k != null && state.k === allMonths(state.model.months).at(-1)) {
-    state.reportSeen = String(state.k);
-    store.set(SEEN_KEY, state.reportSeen);
-  }
   let body;
   if (r.name === 'settings') body = renderSettings(state);
   else if (!state.model || state.k == null) {
     const msg = state.sync.error ? `시트를 못 불러왔어요<br><small>${esc(state.sync.error)}</small>` : state.model ? '시트에 아직 기록이 없어요' : '곳간 여는 중…';
     body = `<div class="boot"><span class="boot-pet">🐿️</span><span>${msg}</span>${state.sync.error ? '<button class="chip" data-action="settings">주소 확인</button>' : ''}</div>`;
   }
-  else if (r.name === 'report') body = renderReport(state);
   else if (r.name === 'trend') body = renderTrend(state);
   else if (r.name === 'items') body = renderItems(state);
   else if (r.name === 'check') body = renderCheck(state);
@@ -121,15 +111,11 @@ function render() {
   const ks = state.model ? allMonths(state.model.months) : [];
   const header = r.sub
     ? `<header class="header sub"><button class="icon-btn" data-action="back" aria-label="뒤로">${ICONS.back}</button>
-        <h1>${r.name === 'settings' ? '설정' : state.k != null ? `${monthTitle(fromYm(state.k))}${r.name === 'report' ? ' 리포트' : ''}` : ''}</h1>
-        ${r.sub && r.name !== 'settings' ? `<button class="icon-btn" data-action="month" data-d="-1" ${state.k <= ks[0] ? 'disabled' : ''} aria-label="이전 달">${ICONS.prev}</button>
-          <button class="icon-btn" data-action="month" data-d="1" ${state.k >= ks.at(-1) ? 'disabled' : ''} aria-label="다음 달">${ICONS.next}</button>` : ''}</header>`
+        <h1>설정</h1></header>`
     : `<header class="header"><h1><b>바다네</b> 곳간</h1><button class="icon-btn" data-action="settings" aria-label="설정">${ICONS.gear}</button></header>`;
-  const latest = ks.at(-1);
-  const newReport = latest != null && state.reportSeen !== String(latest);
   root.innerHTML = `${header}
     <main class="${r.sub ? 'sub' : ''}">${statusLine(r)}${body}</main>
-    ${r.sub ? '' : `<nav class="tabbar"><div class="tabbar-inner" role="tablist">${TABS.map(([id, name, icon]) => `<button class="tab" role="tab" data-action="tab" data-tab="${id}" aria-selected="${r.name === id}"><span class="${id === 'home' && newReport ? 'tab-dot' : ''}">${icon}</span>${name}</button>`).join('')}</div></nav>`}
+    ${r.sub ? '' : `<nav class="tabbar"><div class="tabbar-inner" role="tablist">${TABS.map(([id, name, icon]) => `<button class="tab" role="tab" data-action="tab" data-tab="${id}" aria-selected="${r.name === id}"><span>${icon}</span>${name}</button>`).join('')}</div></nav>`}
     <div class="toast" role="status"></div>`;
   for (const d of root.querySelectorAll('details')) if (openFolds.includes(d.querySelector('summary h2')?.textContent)) d.open = true;
   if (active) root.querySelector(`form[data-memo="${CSS.escape(active)}"] input`)?.focus();
@@ -206,22 +192,19 @@ root.addEventListener('click', (e) => {
     scrollTo(0, 0);
   } else if (a === 'open-month') { state.k = Number(el.dataset.k); state.editing = null; go(monthHash(state.k), { replace: !route().sub }); scrollTo(0, 0); }
   else if (a === 'pick-month') { state.k = Number(el.dataset.k); state.editing = null; go(monthHash(state.k), { replace: true }); }
-  else if (a === 'open-report') { state.k = Number(el.dataset.k); go(monthHash(state.k, 'report')); scrollTo(0, 0); }
   else if (a === 'month') {
     const i = ks.indexOf(state.k) + Number(el.dataset.d);
     if (ks[i] == null) return;
     state.k = ks[i];
     state.editing = null;
-    const rn = route().name;
-    if (rn === 'report') go(monthHash(state.k, rn), { replace: true }); else render();
+    render();
   } else if (a === 'back') {
     state.editing = null;
     if (depth > 0) { depth -= 1; history.back(); } else go('#', { replace: true });
   } else if (a === 'settings') go('#settings');
   else if (a === 'range') { state.trendRange = el.dataset.range; render(); }
   else if (a === 'asset-view') { state.assetView = el.dataset.view; render(); }
-  else if (a === 'copy-invest') copy(investSummary(state.model, state.k), '투자 점검 요약을 복사했어요. 코칭 대화에 붙여넣어 보세요');
-  else if (a === 'copy-report') copy(reportText(state.model, Number(el.dataset.k)), '리포트를 복사했어요. 코칭 대화에 붙여넣어 보세요');
+  else if (a === 'copy-summary') copy(fullSummary(state.model, state.k), '요약을 복사했어요. 코칭 대화에 붙여넣어 보세요');
   else if (a === 'edit') {
     state.editing = el.dataset.key;
     render();

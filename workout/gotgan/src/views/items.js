@@ -100,5 +100,5 @@ export function renderItems(state) {
     ${f.side.length ? `<div class="grp-head"><b>그 외 저축</b><span class="tag">순자산 미포함</span><span class="muted"></span><span class="grp-sum plain">${won(f.sideBal)}</span></div>
       <section class="card list-card">${f.side.map((a) => accountRow(state, { ...a, cat: 'save', color: 'var(--grey-400)' }, f)).join('')}</section>` : ''}
 
-    ${f.missing.length ? '' : `<button class="more" style="background:var(--surface);margin-top:16px" data-action="open-report" data-k="${f.k}">${f.month}월 리포트 보기 ${ICONS.chev}</button>`}`;
+`;
 }

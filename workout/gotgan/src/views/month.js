@@ -56,8 +56,3 @@ export function outsCard(state, f) {
   return `<div class="grp-head"><b>쓴 돈</b><span class="muted">이번 달 꺼낸 돈과 사유</span><span class="grp-sum down">−${won(f.spent)}</span></div>
     <section class="card list-card"><ul class="outs2">${items}</ul></section>`;
 }
-
-export function monthTitle(f) {
-  return `${f.year}년 ${f.month}월`;
-}
-

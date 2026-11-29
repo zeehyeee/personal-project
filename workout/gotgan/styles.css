@@ -528,3 +528,14 @@ div.memo-box { display: block; }
 .who.who-c { background: #E9F7EF; color: #1E8A55; }
 .who.who-d { background: #F3EEFD; color: #7A4FD1; }
 .list-card .outs2 { padding: 4px 0; }
+
+/* 점검: 지금 손볼 것 */
+.todos { list-style: none; margin: 4px 0 0; padding: 0; }
+.todos li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
+.todos li + li { border-top: 1px solid var(--grey-100); }
+.todos li.go { cursor: pointer; }
+.todos .e { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--grey-100); }
+.todos .t { flex: 1; min-width: 0; padding-top: 2px; }
+.todos .t b { display: block; font-size: var(--t6); font-weight: 600; line-height: 1.4; }
+.todos .t small { display: block; margin-top: 3px; font-size: var(--t7); color: var(--muted); }
+.todos .chev { color: var(--grey-400); align-self: center; }
