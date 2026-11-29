@@ -10,7 +10,7 @@ export function reportText(model, k) {
   const r = report(model, k);
   const f = r.f;
   const lines = [`[바다네 곳간 ${f.year}년 ${f.month}월 리포트]`, r.title, '',
-    `실제 모은 돈 ${won(f.saved)} (넣은 돈 ${won(f.deposit)} − 꺼내 쓴 돈 ${won(f.spent)}) · 투자 손익 ${signed(f.gain)}`,
+    `총 모은 돈 ${signed(f.grown)} = 모은 돈 ${won(f.deposit)} + 투자 수익 ${signed(f.profit)} − 쓴 돈 ${won(f.spent)}`,
     `순자산 ${won(f.netWorth)}${f.netChange != null ? ` (지난달 대비 ${signed(f.netChange)})` : ''}${r.rate != null ? ` · 저축률 ${(r.rate * 100).toFixed(0)}%` : ''}`];
   for (const [t, items] of [['잘한 점', r.good], ['살펴볼 점', r.look], ['다음 달', r.next]]) if (items.length) lines.push('', t, ...items.map((p) => `- ${p.text}`));
   return lines.join('\n');
@@ -19,7 +19,7 @@ export function reportText(model, k) {
 export function renderReport(state) {
   const r = report(state.model, state.k);
   const f = r.f;
-  const vsAvg = r.avg == null || !f.hasPrev ? null : f.saved - r.avg;
+  const vsAvg = r.avg == null || !f.hasPrev ? null : f.grown - r.avg;
   const sections = [
     r.good.length ? `<p class="sec-label">👍 잘한 점</p>${list(r.good, f.k)}` : '',
     r.look.length ? `<p class="sec-label">👀 살펴볼 점</p>${list(r.look, f.k)}` : '',
@@ -31,7 +31,7 @@ export function renderReport(state) {
       <span class="rp-pet">🐿️</span>
       <p class="rp-title">${esc(r.title)}</p>
       <div class="rp-nums">
-        <div><div class="mval">${won(f.saved)}</div><span class="mlabel">실제 모은 돈</span></div>
+        <div><div class="mval">${signed(f.grown)}</div><span class="mlabel">총 모은 돈</span></div>
         <div><div class="mval ${vsAvg == null ? '' : vsAvg >= 0 ? 'up' : 'down'}">${vsAvg == null ? '—' : signed(vsAvg)}</div><span class="mlabel">최근 평균 대비</span></div>
         <div><div class="mval">${r.rate != null ? `${(r.rate * 100).toFixed(0)}%` : r.streak ? `${r.streak}개월` : '—'}</div><span class="mlabel">${r.rate != null ? '저축률' : '연속 목표 달성'}</span></div>
       </div>

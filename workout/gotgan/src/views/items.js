@@ -26,10 +26,10 @@ function accountRow(state, a, f) {
       <span class="amt">${won(a.bal)}${a.delta ? `<small class="${a.delta > 0 ? 'up' : 'down'}">${signed(a.delta)}</small>` : ''}</span></summary>
     <div class="acc-body">${chart}
       <ul class="rows">
-        <li><span class="name">이번 달 넣은 돈</span><span class="amt">${won(a.dep)}</span></li>
-        <li><span class="name">${f.year}년 넣은 돈</span><span class="amt">${won(yearDep)}</span></li>
+        <li><span class="name">이번 달 모은 돈</span><span class="amt">${won(a.dep)}</span></li>
+        <li><span class="name">${f.year}년 모은 돈</span><span class="amt">${won(yearDep)}</span></li>
         ${a.principal ? `<li><span class="name">원금</span><span class="amt">${won(a.principal)}</span></li>` : ''}
-        ${a.spent ? `<li><span class="name">이번 달 꺼내 쓴 돈</span><span class="amt down">${signed(-a.spent)}</span></li>` : ''}
+        ${a.spent ? `<li><span class="name">이번 달 쓴 돈</span><span class="amt down">${signed(-a.spent)}</span></li>` : ''}
       </ul></div></details>`;
 }
 

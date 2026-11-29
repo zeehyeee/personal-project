@@ -1,4 +1,4 @@
-// 점검: 투자 비율·수익률·투자 손익·검토 신호 / 비상금 몇 개월 / ISA·IRP 한도 / AI와 상의하기(사실 요약 복사)
+// 점검: 투자 비율·수익률·투자 수익·검토 신호 / 비상금 몇 개월 / ISA·IRP 한도 / AI와 상의하기(사실 요약 복사)
 import { fromYm, allMonths } from '../flow.js';
 import { investCheck, investSummary, emergency, limits } from '../insights.js';
 import { won, signed, esc } from '../fmt.js';
@@ -46,7 +46,7 @@ export function renderCheck(state) {
           <span class="amt">${won(a.bal)}<small class="${a.ret >= 0 ? 'up' : 'down'}">${pctTxt(a.ret)}</small></span></li>`).join('')}</ul>
           ${c.stockRet != null ? `<p class="list-note" style="margin-top:8px">주식 전체 수익률 <b class="${c.stockRet >= 0 ? 'up' : 'down'}">${pctTxt(c.stockRet)}</b></p>` : ''}`
         : '<p class="empty-note">시트 주식·연금 행에 원금누계가 있으면 수익률이 보여요</p>'}
-      <div class="metrics">${c.gains.map((g) => `<div><div class="mval ${g.gain > 0 ? 'up' : g.gain < 0 ? 'down' : ''}">${signed(g.gain)}</div><span class="mlabel">최근 ${g.n}개월 손익</span></div>`).join('')}</div>
+      <div class="metrics">${c.gains.map((g) => `<div><div class="mval ${g.gain > 0 ? 'up' : g.gain < 0 ? 'down' : ''}">${signed(g.gain)}</div><span class="mlabel">최근 ${g.n}개월 투자 수익</span></div>`).join('')}</div>
     </section>
 
     ${em ? `<section class="card">

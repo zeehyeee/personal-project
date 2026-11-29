@@ -141,12 +141,13 @@ test('목표 연속·올해 페이스·장기 목표·저축률·비상금·한�
   assert.equal(lp.monthsLeft, ym(2030, 12) - ym(2026, 2));
   assert.equal(lp.avg, 890000);
   assert.equal(lp.left, 400000000 - f2.netWorth);
-  assert.equal(savingsRate(f2, { monthlyIncome: 7900000 }), 0.1);
+  assert.equal(savingsRate(f2, { monthlyIncome: 8900000 }), 0.1);
   assert.deepEqual(emergency(f2, { emergencyGoal: 1000000, monthlyFixed: 200000 }), { bal: 400000, prev: 1000000, goal: 1000000, pct: 40, months: 2, fixed: 200000, regular: 200000 });
   assert.deepEqual(limits(months, 2026, { irpTaxLimit: 9000000 }).map((l) => l.used), [200000]);
   const settings = { monthGoal: goal, yearGoal: 10000000, emergencyGoal: 1000000, monthlyFixed: 1000000 };
   const r = report({ months, memos: {}, settings }, ym(2026, 2));
-  assert.match(r.title, /목표를 채웠고/);
+  assert.match(r.title, /80만 썼고 총 89만 모았어요/);
+  assert.equal(f2.profit, 100000);
   assert.equal(r.look[0].needReason, true);
   assert.match(r.look[1].text, /0\.4개월치/);
   assert.equal(r.unreasoned, 1);

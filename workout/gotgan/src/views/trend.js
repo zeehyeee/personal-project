@@ -65,13 +65,13 @@ export function renderTrend(state) {
     <section class="card">
       <div class="card-head"><h2>달마다 모은 돈</h2><span>최근 ${flowList.length}개월</span></div>
       ${flowBars(flowList, { selectedK: state.k, issues })}
-      <div class="legend"><span><i class="lsq" style="background:var(--c-save)"></i>넣은 돈(가용)</span><span><i class="lsq" style="background:var(--c-house)"></i>넣은 돈(장기)</span><span><i class="lsq" style="background:var(--down)"></i>꺼내 쓴 돈</span><span>○ 실제 모은 돈</span></div>
+      <div class="legend"><span><i class="lsq" style="background:var(--c-save)"></i>모은 돈(가용)</span><span><i class="lsq" style="background:var(--c-house)"></i>모은 돈(장기)</span><span><i class="lsq" style="background:var(--down)"></i>쓴 돈</span><span>○ 총 모은 돈</span></div>
     </section>
     <section class="card"><h2 style="margin-bottom:8px">기록</h2><ul class="rows records">
       ${rec.high ? `<li><span style="font-size:20px">🏔️</span><span class="name">순자산 최고<small>${rec.high.year}년 ${rec.high.month}월</small></span><span class="amt">${won(rec.high.netWorth)}</span></li>` : ''}
       ${rec.best ? `<li><span style="font-size:20px">🏆</span><span class="name">가장 많이 모은 달<small>${rec.best.year}년 ${rec.best.month}월</small></span><span class="amt">${won(rec.best.saved)}</span></li>` : ''}
       ${settings.monthGoal ? `<li><span style="font-size:20px">🌰</span><span class="name">최장 연속 월 목표 달성<small>지금 ${goalStreak(months, settings.monthGoal, last.k)}개월째</small></span><span class="amt">${rec.longest}개월</span></li>` : ''}
-      <li><span style="font-size:20px">💸</span><span class="name">${last.year}년 꺼내 쓴 돈<small>여행 통장은 빼고</small></span><span class="amt">${won(ySpent)}</span></li>
-      <li><span style="font-size:20px">🌱</span><span class="name">${last.year}년 투자 손익<small>넣은 돈 빼고 불어난 만큼</small></span><span class="amt">${signed(yGain)}</span></li>
+      <li><span style="font-size:20px">💸</span><span class="name">${last.year}년 쓴 돈<small>여행 통장은 빼고</small></span><span class="amt">${won(ySpent)}</span></li>
+      <li><span style="font-size:20px">🌱</span><span class="name">${last.year}년 투자 수익<small>주식·연금 평가 변화와 이자</small></span><span class="amt">${signed(yGain)}</span></li>
     </ul></section>`;
 }

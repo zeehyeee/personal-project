@@ -414,3 +414,40 @@ main.sub { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .nav-row small { display: block; margin-top: 2px; font-size: var(--t7); color: var(--grey-600); }
 .nav-row .chev { color: var(--grey-400); }
 .new-dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--primary); vertical-align: 3px; }
+
+/* ── 홈 v7: 막대 하나 + 단어 범례 + 월별 보기 ── */
+.gbar { display: flex; height: 16px; margin: 16px 0 6px; border-radius: 8px; overflow: hidden; background: var(--grey-200); }
+.gbar i { display: block; height: 100%; flex: none; }
+.gbar .kept, .glegend .sw.kept { background: var(--c-save); }
+.gbar .inv, .glegend .sw.inv { background: var(--c-stock); }
+.gbar .leak, .glegend .sw.leak { background: repeating-linear-gradient(135deg, var(--down) 0 4px, #f9b4ba 4px 8px); }
+.gbar .loss { background: repeating-linear-gradient(135deg, var(--c-stock) 0 4px, #f6c9a6 4px 8px); }
+.glegend .sw.left { background: var(--grey-200); }
+.gscale { display: flex; justify-content: space-between; font-size: var(--t8); color: var(--muted); }
+.glegend { list-style: none; margin: 12px 0 0; padding: 0; }
+.glegend li { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: var(--t6); }
+.glegend li + li { border-top: 1px solid var(--grey-100); }
+.glegend .sw { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.glegend .n { flex: 1; color: var(--text-2); }
+.glegend b { font-weight: 700; }
+.card > .fold.inner { margin-top: 6px; border-top: 1px solid var(--line); }
+.mtable { list-style: none; margin: 0; padding: 0; }
+.mrow, .mhead { display: grid; grid-template-columns: 46px repeat(4, 1fr); gap: 4px; align-items: center; text-align: right; font-size: var(--t7); }
+.mrow > :first-child, .mhead > :first-child { text-align: left; }
+.mhead { padding: 4px 0 8px; font-size: 11px; color: var(--muted); }
+.mrow { padding: 9px 0; border-top: 1px solid var(--grey-100); cursor: pointer; }
+.mrow:active { background: var(--grey-50); }
+.mrow span:first-child { color: var(--grey-600); white-space: nowrap; }
+.mrow small { display: block; font-size: 10.5px; color: var(--primary); }
+.mrow b { font-weight: 700; }
+.mrow .dim { color: var(--grey-400); }
+.mrow.future { cursor: default; color: var(--grey-300); }
+.mrow.future span { color: var(--grey-300) !important; }
+
+/* 그 달 돌아보기: 브리지 */
+.bridge text { fill: var(--text); }
+.bridge text.up { fill: var(--up); }
+.bridge text.down { fill: var(--down); }
+.bridge-labels { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; text-align: center; font-size: var(--t7); color: var(--text-2); }
+.bridge-labels b { color: var(--text); }
+.say-box { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--grey-50); font-size: var(--t6); color: var(--text-2); line-height: 1.5; }

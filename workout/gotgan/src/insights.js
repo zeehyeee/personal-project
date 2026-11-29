@@ -1,6 +1,6 @@
 // 판단에 쓰는 계산: 올해 목표 페이스, 장기 목표, 저축률, 비상금 몇 개월, 투자 점검, 월간 리포트 문장
 import { monthFlow, allMonths, fromYm, ym, reasonOf, issueOf } from './flow.js';
-import { won, pct } from './fmt.js';
+import { won, signed, pct } from './fmt.js';
 
 const atYm = (s) => { const [y, m] = String(s || '').split('-').map(Number); return y && m ? ym(y, m) : null; };
 
@@ -85,7 +85,7 @@ export function longPace(months, settings, k) {
   return out;
 }
 
-export const savingsRate = (f, settings) => (settings.monthlyIncome && f.hasPrev ? f.saved / settings.monthlyIncome : null);
+export const savingsRate = (f, settings) => (settings.monthlyIncome && f.hasPrev ? f.grown / settings.monthlyIncome : null);
 
 // 비상금: 세부 이름에 '비상금'이 들어간 통장. 필수 고정지출로 몇 개월 버티나
 export function emergency(f, settings) {
@@ -162,7 +162,7 @@ export function investSummary(model, k) {
     '계좌별 수익률 (원금 대비)',
     ...(c.accounts.length ? c.accounts.map((a) => `- ${a.sub}${a.who !== 'with' ? `(${a.who})` : ''}: 원금 ${won(a.principal)} → ${won(a.bal)} (${pctTxt(a.ret)})`) : ['- 시트에 원금 기록이 없어요']),
     '',
-    `투자로 불어난 돈 (넣은 돈 제외): ${c.gains.map((g) => `최근 ${g.n}개월 ${won(g.gain)}`).join(' · ')}`,
+    `투자 수익: ${c.gains.map((g) => `최근 ${g.n}개월 ${won(g.gain)}`).join(' · ')}`,
   ];
   if (em) lines.push(`비상금 ${won(em.bal)}${em.months != null ? ` · 필수 고정지출 ${won(em.fixed)} 기준 ${em.months.toFixed(1)}개월` : ''}`);
   if (c.signals.length) lines.push('', '앱이 본 신호', ...c.signals.map((s) => `- ${s.text}`));
@@ -195,7 +195,7 @@ export function report(model, k) {
   const goal = settings.monthGoal;
   const ks = allMonths(months).filter((x) => x < k);
   const prevs = ks.slice(-3).map((x) => monthFlow(months, x)).filter((x) => x.hasPrev);
-  const avg = prevs.length ? prevs.reduce((s, x) => s + x.saved, 0) / prevs.length : null;
+  const avg = prevs.length ? prevs.reduce((s, x) => s + x.grown, 0) / prevs.length : null;
   const met = goal ? f.goalDeposit >= goal : null;
   const streak = goalStreak(months, goal, k);
   const rate = savingsRate(f, settings);
@@ -205,27 +205,25 @@ export function report(model, k) {
 
   let title;
   if (!f.hasPrev) title = `${f.month}월부터 곳간 기록을 시작했어요`;
-  else if (met && !f.spent) title = `${f.month}월은 목표를 채우고 꺼내 쓴 돈 없이 ${won(f.saved)} 모았어요`;
-  else if (met) title = `${f.month}월은 목표를 채웠고, 꺼내 쓴 돈을 빼면 ${won(f.saved)} 모았어요`;
-  else if (goal) title = `${f.month}월은 월 목표까지 ${won(goal - f.goalDeposit)} 모자랐어요`;
-  else title = `${f.month}월에 실제로 ${won(f.saved)} 모았어요`;
+  else if (!f.spent) title = `${f.month}월은 쓴 돈 없이 총 ${won(f.grown)} 모았어요`;
+  else title = `${f.month}월은 ${won(f.spent)} 썼고 총 ${won(f.grown)} 모았어요`;
 
   if (met && streak >= 2) good.push({ emoji: '🌰', text: `${streak}개월 연속 월 목표를 채웠어요` });
   else if (met) good.push({ emoji: '🌰', text: `월 목표 ${won(goal)}를 채웠어요` });
   if (rate != null && rate >= 0.3) good.push({ emoji: '💪', text: `저축률 ${(rate * 100).toFixed(0)}% · 수입의 ${(rate * 100).toFixed(0)}%를 모았어요` });
-  if (f.hasPrev && avg != null && f.saved > avg * 1.05) good.push({ emoji: '📈', text: `최근 ${prevs.length}개월 평균보다 ${won(f.saved - avg)} 더 모았어요` });
-  if (f.hasPrev && f.gain > 0) good.push({ emoji: '🌱', text: `투자에서 ${won(f.gain)} 불었어요` });
+  if (f.hasPrev && avg != null && f.grown > avg * 1.05) good.push({ emoji: '📈', text: `최근 ${prevs.length}개월 평균보다 ${won(f.grown - avg)} 더 모았어요` });
+  if (f.hasPrev && f.profit > 0) good.push({ emoji: '🌱', text: `투자 수익 ${signed(f.profit)}` });
 
   const outs = f.accounts.filter((a) => a.spent > 0).sort((x, y) => y.spent - x.spent);
   for (const a of outs.slice(0, 1)) {
     const r = reasonOf(memos, f, a) || issueOf(memos, f);
-    look.push({ emoji: '💸', text: `${a.sub}에서 ${won(a.spent)} 꺼냈어요${r ? ` (${r})` : ''}`, needReason: !r });
+    look.push({ emoji: '💸', text: `${a.sub}에서 ${won(a.spent)} 썼어요${r ? ` (${r})` : ''}`, needReason: !r });
   }
   const em = emergency(f, settings);
   if (em?.months != null && em.months < 3) look.push({ emoji: '🛟', text: `비상금은 필수 고정지출 ${em.months.toFixed(1)}개월치예요 (권장 3~6개월)` });
   else if (em?.goal && em.bal < em.goal && em.bal < em.prev) look.push({ emoji: '🛟', text: `비상금이 목표의 ${em.pct}%로 줄었어요` });
   if (goal && met === false) look.push({ emoji: '🎯', text: `정기 납입이 월 목표보다 ${won(goal - f.goalDeposit)} 적었어요` });
-  if (f.hasPrev && f.gain < 0) look.push({ emoji: '🌧️', text: `투자 평가금이 ${won(-f.gain)} 줄었어요. 넣은 돈은 그대로예요` });
+  if (f.hasPrev && f.profit < 0) look.push({ emoji: '🌧️', text: `투자 수익 ${signed(f.profit)} · 모은 돈은 그대로예요` });
 
   const pace = yearPace(months, f.year, settings, k);
   if (pace?.goal) next.push({ emoji: '🗓️', text: paceText(pace) });
