@@ -5,7 +5,6 @@ import { monthFlow, allMonths, issueOf, emojiFor } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
 import { won, signed, pct, esc } from '../fmt.js';
 import { ICONS, fold } from '../ui.js';
-import { lineChart } from '../chart.js';
 
 function inputCheck(f) {
   if (!f.missing.length) return '';
@@ -25,18 +24,6 @@ function worthCard(state, f, p) {
   </section>`;
 }
 
-// 누적 선 하나 + 목표 점선: "목표를 향해 가고 있나"
-function cumChart(p) {
-  const cum = Array(12).fill(null);
-  for (const x of p.series) cum[x.month - 1] = x.cum;
-  return `<div class="cum">${lineChart({
-    slots: 12, height: 120, yMin: Math.min(0, ...p.series.map((x) => x.cum)), showMax: false,
-    labels: Array.from({ length: 12 }, (_, i) => ([0, 2, 5, 8, 11].includes(i) ? `${i + 1}월` : '')),
-    series: [{ values: cum, color: 'var(--primary)', area: true, dots: true, width: 2.2 }],
-    guides: p.goal ? [{ v: p.goal, label: `목표 ${won(p.goal)}`, color: 'var(--grey-500)' }] : [],
-  })}</div>`;
-}
-
 function yearCard(state, f, p) {
   if (!p) return '';
   const { months, memos, settings } = state.model;
@@ -46,7 +33,6 @@ function yearCard(state, f, p) {
   const sum = (g) => flows.reduce((t, x) => t + g(x), 0);
   const dep = sum((x) => x.deposit);
   const spent = sum((x) => x.spent);
-  const scale = Math.max(1, ...flows.map((x) => Math.max(x.deposit, x.grown)));
   const rows = [];
   for (let m = 1; m <= 12; m++) {
     const x = byMonth.get(m);
@@ -55,22 +41,18 @@ function yearCard(state, f, p) {
       continue;
     }
     const memo = issueOf(memos, x);
-    // 통장 막대: 초록 = 모은 돈, 끝의 빨강 = 쓴 돈만큼 깎인 부분, 세로선 = 늘어난 돈
-    const w = (v) => Math.max(0, Math.min(100, (v / scale) * 100));
-    const kept = Math.max(0, x.deposit - x.spent);
-    const flowBar = `<span class="fbar"><i class="in" style="width:${w(kept)}%"></i>${x.spent ? `<i class="out" style="left:${w(kept)}%;width:${w(Math.min(x.spent, x.deposit))}%"></i>` : ''}<b class="mk${x.grown < 0 ? ' neg' : ''}" style="left:${w(x.grown)}%"></b></span>`;
     rows.push(`<li class="yrow${x.missing.length ? ' now' : ''}" data-action="open-month" data-k="${x.k}">
       <span class="ym">${m}월${memo ? `<em title="${esc(memo)}">${emojiFor(memo)}</em>` : ''}${x.missing.length ? '<small>입력 중</small>' : ''}</span>
       <span class="yv">${won(x.deposit)}</span>
       <span class="yv ${x.spent ? 'down' : 'dim'}">${x.spent ? `−${won(x.spent)}` : '0'}</span>
-      <span class="yv strong ${x.grown < 0 ? 'down' : ''}">${signed(x.grown)}</span>${flowBar}</li>`);
+      <span class="yv strong ${x.grown < 0 ? 'down' : ''}">${signed(x.grown)}</span></li>`);
   }
   const bonus = settings.bonusYear && settings.bonusMonth ? `<li class="yrow extra"><span class="ym">${settings.bonusMonth}월 🎁</span><span class="yv">${won(settings.bonusYear)}</span><span class="yv dim">성과급</span><span class="yv dim">${p.bonus ? '예정' : '내년'}</span></li>` : '';
   return `<section class="card">
     <div class="card-head"><h2>${f.year}년 모은 돈</h2>${goal ? `<span>목표 ${won(goal)}</span>` : ''}</div>
     <div class="goal-top"><span class="big">${won(p.saved)}</span>${goal ? `<span class="goal-pct">${pct(p.saved, goal)}%</span>` : ''}</div>
     <p class="muted" style="margin:-4px 0 10px">순자산이 늘어난 만큼 = 모은 돈 − 쓴 돈 ± 투자 손익</p>
-    ${cumChart(p)}
+    ${goal ? `<div class="bar"><i class="${p.saved >= goal ? 'done' : ''}" style="width:${Math.max(0, Math.min(100, pct(p.saved, goal)))}%"></i></div>` : ''}
     <div class="tri">
       <div><span>모은 돈</span><b>${won(dep)}</b></div>
       <div><span>쓴 돈</span><b class="${spent ? 'down' : ''}">${spent ? `−${won(spent)}` : '0'}</b></div>
@@ -79,7 +61,6 @@ function yearCard(state, f, p) {
     ${goal ? `<p class="say">${p.saved >= goal ? '🎉' : '🗓️'} ${paceText(p)}</p>` : '<p class="say">시트 Settings에 yearGoal을 넣으면 목표 진행이 보여요</p>'}
     <ul class="ytable">
       <li class="yhead"><span>월</span><span>모은 돈</span><span>쓴 돈</span><span>늘어난 돈</span></li>
-      <li class="ylegend"><span><i class="in"></i>모은 돈</span><span><i class="out"></i>쓴 돈</span><span><b class="mk"></b>늘어난 돈</span></li>
       ${rows.join('')}
       <li class="yrow total"><span class="ym">합계</span><span class="yv">${won(dep)}</span><span class="yv ${spent ? 'down' : 'dim'}">${spent ? `−${won(spent)}` : '0'}</span><span class="yv strong">${signed(p.saved)}</span></li>
       ${bonus}
