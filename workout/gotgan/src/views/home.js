@@ -1,11 +1,11 @@
 // 홈 = 한 해의 내용. 달 내용(돌아보기·리포트)은 상세 탭에
-// ① 순자산 ② 올해 총 모은 돈(목표 진행) ③ 펼치기: 연간 추이 · 장기 목표 · 지금 자산 · 대출
+// ① 순자산 ② 올해 총 모은 돈(목표 진행) ③ 펼치기: 장기 목표 트래킹(연간 추이) · 지금 자산 · 대출
 import { monthFlow, allMonths } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
 import { won, signed, pct, esc } from '../fmt.js';
 import { ICONS, fold } from '../ui.js';
 import { donut } from '../chart.js';
-import { trendFold } from './trend.js';
+import { goalFold } from './trend.js';
 import { CAT_COLOR, CAT_NAME } from '../flow.js';
 
 function inputCheck(f) {
@@ -50,18 +50,6 @@ function yearCard(state, f, p) {
     </ul>
     ${goal ? `<p class="say-box">${p.saved >= goal ? '🎉' : '🗓️'} ${paceText(p)}</p>` : ''}
   </section>`;
-}
-
-function longCard(state, f) {
-  const lp = longPace(state.model.months, state.model.settings, f.k);
-  if (!lp) return '';
-  const body = `<div class="bar"><i style="width:${Math.min(100, pct(lp.nw, lp.goal))}%"></i></div>
-    <ul class="rows" style="margin-top:10px">
-      <li><span class="name">지금 페이스<small>최근 1년 월평균 ${signed(lp.avg)}</small></span><span class="amt">${lp.done ? '달성!' : lp.reachAt ? `${lp.reachAt.year}년 ${lp.reachAt.month}월` : '—'}</span></li>
-      ${lp.need ? `<li><span class="name">${lp.end.year}년 ${lp.end.month}월까지 가려면<small>남은 ${lp.monthsLeft}개월</small></span><span class="amt">월 ${won(lp.need)}</span></li>` : ''}
-      ${lp.done ? '' : `<li><span class="name">다음 이정표 ${won(lp.next)}</span><span class="amt">${won(lp.next - lp.nw)} 남음</span></li>`}
-    </ul>`;
-  return fold({ title: `🏔️ ${lp.end.year}년 ${won(lp.goal)}`, sum: lp.done ? '달성!' : `${pct(lp.nw, lp.goal)}% · ${won(lp.left)} 남음` }, body);
 }
 
 // 지금 자산: 순자산을 종류별로 (원형 그래프 + 계좌별 금액). 주택이 커서 "집 빼고"로도 볼 수 있다
@@ -127,5 +115,5 @@ export function renderHome(state) {
   const f = monthFlow(state.model.months, latest);
   const p = yearPace(state.model.months, f.year, state.model.settings, latest);
   // 보는 카드 → 펼치기 → 이동하기 순서 (섞이지 않게)
-  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${trendFold(state)}${longCard(state, f)}${assetsFold(state, f)}${loanCard(state, f)}`;
+  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${goalFold(state)}${assetsFold(state, f)}${loanCard(state, f)}`;
 }

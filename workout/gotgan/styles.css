@@ -549,3 +549,6 @@ div.memo-box { display: block; }
 .yr-head .muted { flex: 1; font-size: var(--t8); }
 .yr-total { font-size: var(--t5) !important; }
 .yr-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: var(--t7); color: var(--grey-600); }
+
+.nums-sub .n small { display: block; margin-top: 1px; font-size: var(--t8); color: var(--muted); }
+.nums-sub li { align-items: center; }

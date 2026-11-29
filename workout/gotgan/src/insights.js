@@ -67,11 +67,12 @@ export function longPace(months, settings, k) {
   if (!goal || end == null) return null;
   const flows = allMonths(months).filter((x) => x <= k).map((x) => monthFlow(months, x));
   const now = flows.at(-1);
-  const recent = flows.slice(-12).filter((f) => f.netChange != null);
-  const avg = recent.length ? recent.reduce((s, f) => s + f.netChange, 0) / recent.length : 0;
+  // 페이스는 총 모은 돈(옮긴 돈 제외) 기준: 퇴직금 전환 같은 한 번의 이동이 앞으로의 속도를 부풀리지 않게
+  const recent = flows.slice(-12).filter((f) => f.hasPrev);
+  const avg = recent.length ? recent.reduce((s, f) => s + f.grown, 0) / recent.length : 0;
   const left = Math.max(0, goal - now.netWorth);
   const monthsLeft = Math.max(0, end - k);
-  const out = { goal, end: fromYm(end), nw: now.netWorth, left, monthsLeft, avg, projected: now.netWorth + avg * monthsLeft, need: monthsLeft ? left / monthsLeft : null };
+  const out = { goal, endK: end, end: fromYm(end), nw: now.netWorth, left, monthsLeft, avg, projected: now.netWorth + avg * monthsLeft, need: monthsLeft ? left / monthsLeft : null };
   if (!left) out.done = true;
   else if (avg > 0) out.reachAt = fromYm(k + Math.ceil(left / avg));
   // 1억 단위 이정표: 지난 것(넘은 달)과 다음 것
@@ -82,6 +83,11 @@ export function longPace(months, settings, k) {
     out.milestones.push({ amount: m * step, at: hit ? { year: hit.year, month: hit.month } : null });
   }
   out.next = Math.min(goal, (Math.floor(now.netWorth / step) + 1) * step);
+  out.ahead = [];
+  for (let m = Math.floor(now.netWorth / step) + 1; m * step <= goal; m++) {
+    const amount = m * step;
+    out.ahead.push({ amount, left: amount - now.netWorth, at: avg > 0 ? fromYm(k + Math.ceil((amount - now.netWorth) / avg)) : null });
+  }
   return out;
 }
 

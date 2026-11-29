@@ -1,5 +1,6 @@
-// 연간 추이 (홈의 펼치기): 순자산 선(1년 / 전체) · 최고·최저·늘어난 만큼 · 연도별 총 모은 돈
-import { monthFlow, allMonths } from '../flow.js';
+// 홈의 펼치기: 장기 목표가 있으면 목표 트래킹(goalFold), 없으면 연간 추이(trendFold)
+import { monthFlow, allMonths, fromYm } from '../flow.js';
+import { longPace } from '../insights.js';
 import { won, signed, pct } from '../fmt.js';
 import { fold } from '../ui.js';
 import { lineChart } from '../chart.js';
@@ -54,4 +55,64 @@ export function trendFold(state) {
     ${worthChart(flows)}
     ${yearsList(state, all)}`;
   return fold({ title: '📈 연간 추이', sum: `${flows.length - 1}개월 ${signed(change)}` }, body);
+}
+
+// 장기 목표 트래킹 (홈의 펼치기): 지금 → 목표 기한까지 한 그래프. 실제 순자산 · 목표 경로 · 지금 페이스
+export function goalFold(state) {
+  const { months, settings } = state.model;
+  const ks = allMonths(months);
+  const latest = ks.at(-1);
+  const lp = longPace(months, settings, latest);
+  if (!lp) return trendFold(state);
+  const all = ks.map((k) => monthFlow(months, k));
+  const start = ks[0];
+  const end = Math.max(lp.endK, latest);
+  const slots = end - start + 1;
+  const last = latest - start;
+  const actual = Array(slots).fill(null);
+  for (const f of all) actual[f.k - start] = f.netWorth;
+  const path = Array(slots).fill(null);
+  const pace = Array(slots).fill(null);
+  for (let i = last; i < slots; i++) {
+    const t = lp.monthsLeft ? (i - last) / lp.monthsLeft : 1;
+    path[i] = lp.nw + (lp.goal - lp.nw) * Math.min(1, t);
+    pace[i] = lp.nw + lp.avg * (i - last);
+  }
+  const labels = Array.from({ length: slots }, (_, i) => {
+    const { year, month } = fromYm(start + i);
+    // 1월마다 연도, 맨 앞은 다음 1월과 4칸 이상 떨어질 때만 (글자가 겹치지 않게)
+    if (month === 1) return `${String(year).slice(2)}년`;
+    return i === 0 && month <= 9 ? `${String(year).slice(2)}.${month}` : '';
+  });
+  const chart = lineChart({
+    slots, height: 170, showMax: false, tips: true, yMin: Math.min(...all.map((f) => f.netWorth)) * 0.9, labels,
+    series: [
+      { values: actual, color: 'var(--primary)', area: true, width: 2.4 },
+      { values: path, color: 'var(--grey-400)', dashed: true, width: 1.6 },
+      { values: pace, color: 'var(--primary)', dashed: true, width: 1.4 },
+    ],
+    guides: [{ v: lp.goal, label: `목표 ${won(lp.goal)}`, color: 'var(--grey-500)' }],
+  });
+  const behind = !lp.done && lp.projected < lp.goal;
+  const say = lp.done ? '🎉 목표를 이미 넘었어요'
+    : behind ? `지금 페이스면 ${lp.end.year}년 ${lp.end.month}월에 ${won(lp.projected)}, 목표보다 ${won(lp.goal - lp.projected)} 모자라요. 월 ${won(lp.need - lp.avg)} 더 모으면 돼요`
+      : `지금 페이스면 ${lp.reachAt.year}년 ${lp.reachAt.month}월에 도착해요`;
+  const row = (name, sub, v) => `<li><span class="n">${name}${sub ? `<small>${sub}</small>` : ''}</span><b>${v}</b></li>`;
+  const body = `
+    <div class="bar-row" style="margin-top:0"><span>지금 ${won(lp.nw)} / 목표 ${won(lp.goal)}</span><b>${pct(lp.nw, lp.goal)}%</b></div>
+    <div class="bar"><i style="width:${Math.min(100, pct(lp.nw, lp.goal))}%"></i></div>
+    <div style="margin:12px -4px 0">${chart}</div>
+    <div class="legend"><span><i class="lsq" style="background:var(--primary)"></i>순자산</span><span><i class="ldash"></i>목표 경로</span><span><i class="ldash primary"></i>지금 페이스</span></div>
+    <ul class="nums nums-sub" style="margin-top:12px">
+      ${row('지금 페이스', '최근 1년 한 달 평균 총 모은 돈', `월 ${signed(lp.avg)}`)}
+      ${lp.need ? row('목표까지 가려면', `${lp.end.year}년 ${lp.end.month}월까지 ${lp.monthsLeft}개월`, `월 ${won(lp.need)}`) : ''}
+      ${row(`${lp.end.year}년 ${lp.end.month}월 예상`, '지금 페이스로 가면', won(lp.projected))}
+    </ul>
+    <p class="say-box">${say}</p>
+    ${lp.milestones.length || lp.ahead.length ? `<p class="grp" style="margin-top:18px">이정표</p><ul class="nums nums-sub" style="margin-top:4px">
+      ${lp.milestones.map((m) => row(`${won(m.amount)} ✓`, m.at ? `${m.at.year}년 ${m.at.month}월에 넘었어요` : '', '')).join('')}
+      ${lp.ahead.map((m) => row(won(m.amount), m.at ? `지금 페이스면 ${m.at.year}년 ${m.at.month}월` : '', `${won(m.left)} 남음`)).join('')}
+    </ul>` : ''}
+    ${yearsList(state, all)}`;
+  return fold({ title: `📈 ${lp.end.year}년 ${won(lp.goal)}까지`, sum: lp.done ? '달성!' : `${pct(lp.nw, lp.goal)}% · ${won(lp.left)} 남음` }, body);
 }
