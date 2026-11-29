@@ -4,7 +4,7 @@ import { monthFlow, allMonths } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
 import { won, signed, pct, esc, bigWon } from '../fmt.js';
 import { ICONS, fold, acorn } from '../ui.js';
-import { donut, lineChart } from '../chart.js';
+import { donut } from '../chart.js';
 import { goalFold } from './trend.js';
 import { CAT_COLOR, CAT_NAME } from '../flow.js';
 
@@ -14,9 +14,11 @@ function inputCheck(f) {
   return `<div class="status"><span>✍️ <b>${f.month}월</b> ${total}개 중 ${total - f.missing.length}개 입력됨 · ${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''} 남음</span></div>`;
 }
 
-// 다람쥐 말풍선: 그달 모은 돈(내가 한 것)으로 칭찬. 순자산 변화는 카드 숫자가 말한다
+// 다람쥐 말풍선: 숫자는 카드가 말하고, 말풍선은 기분만 (숫자 반복 없이)
 function petLine(f) {
-  if (f.deposit > 0) return `이번 달도 ${won(f.deposit)} 모았어요`;
+  if (f.netChange == null) return '곳간 열었어요';
+  if (f.netChange >= 3e6) return '도토리 가득!';
+  if (f.netChange > 0) return '도토리 주데염';
   return '이번 달은 쉬어가요';
 }
 
@@ -38,50 +40,29 @@ function worthCard(state, f) {
   </section>`;
 }
 
-// 올해 카드 = "내가 한 것"이 먼저 보이게. 연 목표는 모은 돈(넣은 돈) 기준
-// 누적 선 셋: 모은 돈(굵은 주황, 내려가지 않는다) · 저축 = 모은 돈 − 쓴 돈(얇은 주황) · 총 모은 돈(회색 점선, 투자 포함)
-// 아래 줄은 선 순서 그대로: 모은 돈 − 쓴 돈 = 저축 ± 투자 수익 = 총 모은 돈
+// 용어는 네 개로만: 모은 돈(납입) · 투자 수익 · 쓴 돈 · 총 모은 돈(순자산이 늘어난 만큼 = 모은 돈 + 투자 수익 − 쓴 돈)
+// 순자산 카드와 같은 레벨: 라벨 · 큰 숫자 · 사실 한 줄. 막대는 목표 진행 하나(단색), 구성은 단어 + 숫자 줄, 인사이트는 맨 아래 상자
 function yearCard(state, f, p) {
   if (!p) return '';
-  const { settings } = state.model;
+  const { months } = state.model;
   const goal = p.goal;
+  const flows = p.series.map((x) => monthFlow(months, x.k));
+  const sum = (g) => flows.reduce((t, x) => t + g(x), 0);
+  const dep = sum((x) => x.deposit);
+  const spent = sum((x) => x.spent);
+  const gain = sum((x) => x.profit);
+  const row = (color, name, value, vcls = '') => `<li><span class="sw" style="background:${color}"></span><span class="n">${name}</span><b class="${vcls}">${value}</b></li>`;
   const done = goal && p.saved >= goal;
   const fill = goal ? Math.max(0, Math.min(100, pct(p.saved, goal))) : 0;
-  const slots = Array.from({ length: 12 }, (_, i) => p.series.find((x) => x.month === i + 1) || null);
-  const chart = lineChart({
-    slots: 12, height: 170, yMin: 0, showMax: false, tips: true,
-    labels: Array.from({ length: 12 }, (_, i) => ([0, 5, 11].includes(i) || i + 1 === p.last ? `${i + 1}월` : '')),
-    series: [
-      { values: slots.map((x) => x?.cum ?? null), color: 'var(--primary)', area: true, width: 2.6, dots: true },
-      { values: slots.map((x) => x?.cumSave ?? null), color: 'var(--primary)', width: 1.4 },
-      { values: slots.map((x) => x?.cumGrown ?? null), color: 'var(--grey-400)', width: 1.6, dashed: true },
-    ],
-    guides: goal ? [{ v: goal, label: `목표 ${won(goal)}`, color: 'var(--grey-500)' }] : [],
-  });
-  const gain = p.grown - (p.saved - p.spent);
-  const line = (cls, name, value, sub = '') => `<li class="${cls}"><span class="ln"></span><span class="n">${name}${sub ? `<small>${sub}</small>` : ''}</span><b>${value}</b></li>`;
-  // 월 목표 도토리: 달마다 모은 돈이 monthGoal 이상이면 채운 도토리
-  let acorns = '';
-  if (settings.monthGoal) {
-    const met = p.series.filter((x) => x.met).length;
-    let run = 0;
-    for (const x of [...p.series].reverse()) { if (!x.met) break; run += 1; }
-    acorns = `<div class="acorns"><div class="acorn-row">${slots.map((x) => acorn(x == null ? 'none' : x.met ? 'full' : 'empty')).join('')}</div>
-      <p>월 목표 ${won(settings.monthGoal)} 이상 모은 달 <b>${met}번</b>${run >= 2 ? ` · 지금 <b>${run}달 연속</b>` : ''}</p></div>`;
-  }
   return `<section class="card">
-    <div class="eyebrow">${f.year}년 모은 돈${goal ? ` <span>목표 ${won(goal)}</span>` : ''}</div>
+    <div class="eyebrow">${f.year}년 총 모은 돈${goal ? ` <span>목표 ${won(goal)}</span>` : ''}</div>
     <div class="big">${bigWon(won(p.saved))}${goal ? `<span class="big-pct">${pct(p.saved, goal)}%</span>` : ''}</div>
     ${goal ? `<div class="track${done ? ' done' : ''}"><i style="width:${fill}%"><span class="runner">${acorn('full')}</span></i><span class="flag" aria-hidden="true">🏆</span></div>
       <div class="track-cap"><span>${done ? '목표를 넘었어요' : `목표까지 <b>${won(p.left)}</b>`}</span></div>` : ''}
-    ${acorns}
-    <div class="ycum">${chart}</div>
-    <ul class="ladder">
-      ${line('l-dep', '모은 돈', won(p.saved), '매달 넣은 돈')}
-      ${line('l-gap', '쓴 돈', p.spent ? `−${won(p.spent)}` : '0')}
-      ${line('l-save', '저축', won(p.saved - p.spent), '모은 돈 − 쓴 돈')}
-      ${line('l-gap', '투자 수익', gain ? signed(gain) : '0', '평가 변동 · 팔기 전까지는 확정 아니에요')}
-      ${line('l-all', '총 모은 돈', won(p.grown), '순자산이 늘어난 만큼')}
+    <ul class="glegend">
+      ${row('var(--c-save)', '모은 돈', won(dep))}
+      ${row('var(--c-stock)', '투자 수익', gain ? signed(gain) : '0', gain > 0 ? 'up' : gain < 0 ? 'down' : '')}
+      ${row('var(--down)', '쓴 돈', spent ? `−${won(spent)}` : '0', spent ? 'down' : '')}
     </ul>
     ${goal ? `<p class="say-box">${paceText(p)}</p>` : ''}
   </section>`;

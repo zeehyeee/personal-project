@@ -60,18 +60,16 @@ function monthStrip(state) {
   return `<div class="chips-row month-strip">${allMonths(months).map((k, i) => {
     const x = monthFlow(months, k);
     const label = x.month === 1 || i === 0 ? `${String(x.year).slice(2)}년 ${x.month}월` : `${x.month}월`;
-    return `<button class="mchip" data-action="pick-month" data-k="${k}" aria-pressed="${k === state.k}"><b>${label}</b><small>${won(x.deposit)}</small></button>`;
+    return `<button class="mchip" data-action="pick-month" data-k="${k}" aria-pressed="${k === state.k}"><b>${label}</b><small class="${x.grown < 0 ? 'down' : ''}">${signed(x.grown)}</small></button>`;
   }).join('')}</div>`;
 }
 
-// 올해 달마다 모은 돈(위)·쓴 돈(아래) 막대: 쓴 돈이 생긴 달에도 꾸준히 모은 게 보이게. 누적은 홈 올해 카드에
+// 올해 달마다 총 모은 돈 막대 + 월 목표(monthGoal) 점선: 어느 달이 목표를 넘었는지. 올해 누적은 홈에
 function yearBars(state, f) {
   const { months, settings } = state.model;
   const items = Array.from({ length: 12 }, (_, i) => {
     const k = ym(f.year, i + 1);
-    if (!months.has(k)) return null;
-    const x = monthFlow(months, k);
-    return { k, month: i + 1, up: x.deposit, down: x.spent };
+    return months.has(k) ? { k, v: monthFlow(months, k).grown } : null;
   });
   return monthBars(items, { selectedK: f.k, goal: settings.monthGoal || null });
 }
@@ -80,14 +78,14 @@ export function renderItems(state) {
   const { months, settings } = state.model;
   const f = monthFlow(months, state.k);
   const yearFlows = allMonths(months).filter((x) => Math.floor(x / 12) === f.year && x <= f.k).map((x) => monthFlow(months, x));
-  const ytd = yearFlows.reduce((t, x) => t + x.deposit, 0);
+  const ytd = yearFlows.reduce((t, x) => t + x.grown, 0);
   return `${monthStrip(state)}
     ${f.missing.length ? `<div class="status"><span>${f.missing.map((m) => esc(m.sub)).slice(0, 3).join(', ')}${f.missing.length > 3 ? ` 외 ${f.missing.length - 3}개` : ''}는 아직 입력 전이에요</span></div>` : ''}
     <section class="card">
-      <div class="eyebrow">${f.month}월 모은 돈 <span>올해 ${won(ytd)}</span></div>
-      <div class="big">${bigWon(won(f.deposit))}</div>
+      <div class="eyebrow">${f.month}월 총 모은 돈 <span>올해 누적 ${won(ytd)}</span></div>
+      <div class="big ${f.grown < 0 ? 'down' : ''}">${bigWon(signed(f.grown))}</div>
       <div class="ytd">${yearBars(state, f)}</div>
-      <div class="legend"><span><i class="lsq" style="background:var(--primary)"></i>모은 돈</span><span><i class="lsq" style="background:var(--grey-400)"></i>쓴 돈</span>${settings.monthGoal ? `<span><i class="ldash"></i>월 목표 ${won(settings.monthGoal)}</span>` : ''}</div>
+      ${settings.monthGoal ? `<div class="legend"><span><i class="ldash"></i>월 목표 ${won(settings.monthGoal)}</span></div>` : ''}
       ${numbers(f)}
       ${monthMemo(state, f)}
     </section>

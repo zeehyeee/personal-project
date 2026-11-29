@@ -140,37 +140,37 @@ export function donut(parts, { size = 150, thick = 24, center = '', sub = '' } =
     <text x="50%" y="${size / 2 + 15}" text-anchor="middle" font-size="11" fill="var(--grey-500)">${sub}</text></svg>`;
 }
 
-// 달마다 모은 돈 막대(위) · 쓴 돈 막대(아래). 고른 달은 주황, 나머지는 옅게. 누르면 그 달 금액만 보인다
-// items = [{ k, month, up, down } | null] (12칸, 아직 안 온 달은 null)
+// 달마다 값 하나 막대 (음수는 축 아래로). 고른 달은 주황, 나머지는 옅게, 목표는 점선. 누르면 그 달 금액만
+// items = [{ k, v } | null] (아직 안 온 달은 null)
 export function monthBars(items, { selectedK = null, goal = null } = {}) {
   const H = 180;
   const top = 26;
   const labelH = 20;
-  const ups = items.filter(Boolean);
-  const maxUp = Math.max(1, goal || 0, ...ups.map((x) => x.up));
-  const maxDown = Math.max(0, ...ups.map((x) => x.down));
+  const vs = items.filter(Boolean).map((x) => x.v);
+  const maxUp = Math.max(1, goal || 0, ...vs);
+  const maxDown = Math.max(0, ...vs.map((v) => -v));
   const plot = H - top - labelH;
-  const upH = maxDown ? plot * (maxUp / (maxUp + maxDown * 1.15)) : plot;
+  const upH = maxDown ? plot * (maxUp / (maxUp + maxDown)) : plot;
   const scale = upH / maxUp;
   const y0 = top + upH;
   const colW = W / items.length;
   const bw = Math.min(16, colW * 0.5);
   let g = '';
-  if (goal) g += `<line x1="0" x2="${W}" y1="${y0 - goal * scale}" y2="${y0 - goal * scale}" stroke="var(--grey-400)" stroke-dasharray="3 3"/>`;
   items.forEach((x, i) => {
     const cx = colW * (i + 0.5);
     const on = x && x.k === selectedK;
     let c = '';
     if (x) {
-      const hu = x.up * scale;
-      const hd = x.down * scale;
+      const h = Math.abs(x.v) * scale;
+      const yb = x.v >= 0 ? y0 - h : y0;
+      const color = on ? (x.v >= 0 ? 'var(--primary)' : 'var(--grey-600)') : (x.v >= 0 ? 'var(--primary-100)' : 'var(--grey-300)');
       c += `<rect x="${cx - colW / 2}" y="0" width="${colW}" height="${H}" rx="8" fill="${on ? 'var(--primary-50)' : 'transparent'}"/>`;
-      c += `<rect x="${cx - bw / 2}" y="${y0 - hu}" width="${bw}" height="${hu}" rx="3" fill="${on ? 'var(--primary)' : 'var(--primary-100)'}"/>`;
-      if (hd) c += `<rect x="${cx - bw / 2}" y="${y0 + 2}" width="${bw}" height="${hd}" rx="3" fill="${on ? 'var(--grey-500)' : 'var(--grey-300)'}"/>`;
-      c += `<text class="tip" x="${Math.min(W - 24, Math.max(24, cx))}" y="${y0 - hu - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${won(x.up)}${x.down ? ` · −${won(x.down)}` : ''}</text>`;
+      c += `<rect x="${cx - bw / 2}" y="${yb}" width="${bw}" height="${Math.max(1, h)}" rx="3" fill="${color}"/>`;
+      c += `<text class="tip" x="${Math.min(W - 24, Math.max(24, cx))}" y="${x.v >= 0 ? yb - 6 : Math.max(12, y0 - 6)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${x.v > 0 ? '+' : ''}${won(x.v)}</text>`;
     }
     c += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="${on ? 'var(--primary)' : 'var(--grey-500)'}" font-weight="${on ? 700 : 400}">${i + 1}</text>`;
     g += `<g class="col${x ? ' tipcol' : ''}">${c}</g>`;
   });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다 모은 돈과 쓴 돈"><line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--grey-200)"/>${g}</svg>`;
+  if (goal) g += `<line x1="0" x2="${W}" y1="${y0 - goal * scale}" y2="${y0 - goal * scale}" stroke="var(--grey-400)" stroke-dasharray="3 3" pointer-events="none"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다 총 모은 돈"><line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--grey-200)"/>${g}</svg>`;
 }
