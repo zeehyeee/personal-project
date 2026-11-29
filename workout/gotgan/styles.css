@@ -1,20 +1,20 @@
 /* 바다네 곳간 v2: 구조·글꼴은 체육관(토스 톤), 색과 개성은 기존 곳간(따뜻한 베이지 · 주황 · 다람쥐와 도토리).
    색·크기는 모두 이 변수로만 쓴다. */
 :root {
-  /* 회색은 기존 곳간의 따뜻한 회갈색 */
-  --grey-50: #F4EFE7;
-  --grey-100: #EDE7DD;
-  --grey-200: #E2DBD0;
-  --grey-300: #CFC6B9;
-  --grey-400: #B5AB9E;
-  --grey-500: #8C8070;
-  --grey-600: #6F6455;
-  --grey-700: #4A4238;
-  --grey-800: #2E2820;
-  --grey-900: #1E1A14;
+  /* 회색은 아주 살짝 따뜻하게 (기존 곳간보다 덜 누렇게) */
+  --grey-50: #F7F6F3;
+  --grey-100: #F1EFEB;
+  --grey-200: #E6E3DE;
+  --grey-300: #D2CEC7;
+  --grey-400: #B3ADA5;
+  --grey-500: #8B847A;
+  --grey-600: #6C665D;
+  --grey-700: #4A4540;
+  --grey-800: #2D2A26;
+  --grey-900: #1C1A17;
 
-  --bg: #F0EBE1;
-  --surface: #FBF8F3;
+  --bg: #F6F4F1;
+  --surface: #FFFFFF;
   --text: var(--grey-900);
   --text-2: var(--grey-700);
   --muted: var(--grey-500);
@@ -557,11 +557,11 @@ div.memo-box { display: block; }
 /* ── v10 디자인: 기존 곳간의 결 — 따뜻한 바탕, 글자 3단계, 다람쥐·도토리 ──
    글자 단계: ① 큰 숫자(34, 단위는 작게) ② 카드 라벨·줄 숫자(15) ③ 보조(12~13, 회갈색)
    카드 밖 묶음 이름은 작은 대문자 라벨 하나로 통일 */
-.card, .fold { border: 1px solid rgba(60,45,20,.07); box-shadow: 0 1px 2px rgba(60,45,20,.04), 0 4px 16px rgba(60,45,20,.05); border-radius: 22px; }
+.card, .fold { border: 1px solid rgba(40,30,20,.05); box-shadow: 0 1px 2px rgba(40,30,20,.03), 0 4px 14px rgba(40,30,20,.04); border-radius: 22px; }
 .card.list-card { padding: 4px 18px; }
 .header { background: var(--bg); }
 .header h1 { font-size: 20px; letter-spacing: -0.3px; }
-.tabbar { background: rgba(251,248,243,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top-color: rgba(60,45,20,.08); }
+.tabbar { background: rgba(255,255,255,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top-color: rgba(60,45,20,.08); }
 .tab[aria-selected="true"] { color: var(--primary); font-weight: 700; }
 
 .eyebrow { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: var(--t7); font-weight: 700; color: var(--grey-600); letter-spacing: -0.1px; }
@@ -573,7 +573,7 @@ div.memo-box { display: block; }
 .big-pct { margin-left: 10px; font-size: var(--t6); font-weight: 700; letter-spacing: 0; color: var(--primary); vertical-align: 6px; padding: 3px 8px; border-radius: 999px; background: var(--primary-50); }
 
 /* 순자산 히어로 */
-.card.hero { position: relative; overflow: hidden; background: linear-gradient(150deg, #FFF4E4 0%, #FFE7CC 55%, #FFDCC8 100%); border-color: rgba(212,96,26,.14); box-shadow: 0 6px 24px rgba(212,96,26,.14), 0 1px 4px rgba(212,96,26,.08); }
+.card.hero { position: relative; overflow: hidden; background: linear-gradient(150deg, #FFF7EE 0%, #FFEEDD 60%, #FFE6D8 100%); border-color: rgba(212,96,26,.14); box-shadow: 0 6px 24px rgba(212,96,26,.14), 0 1px 4px rgba(212,96,26,.08); }
 .card.hero::before { content: ''; position: absolute; top: -50px; right: -40px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(255,205,120,.35), transparent 70%); pointer-events: none; }
 .hero .eyebrow { color: var(--primary); }
 .hero .eyebrow span { margin-left: 0; color: rgba(140,90,50,.7); }
@@ -634,3 +634,17 @@ div.memo-box { display: block; }
 .metrics { margin-top: 8px; padding-top: 12px; }
 .nav b { font-size: var(--t6); }
 .more.primary { box-shadow: 0 4px 14px rgba(212,96,26,.25); }
+
+/* ── v11: 덜 답답하게 + 블록 위엔 이름만, 합계는 카드 안 왼쪽 위 ──
+   상세의 숫자 색은 하나로: 금액은 검정, 변화·수익률은 회색(부호로 구분). 색은 계좌 점과 고른 달에만 */
+.grp-head { margin: 24px 6px 8px; }
+.grp-head b { font-size: var(--t6); font-weight: 700; color: var(--grey-800); letter-spacing: -0.2px; }
+.blk-head { display: flex; flex-direction: column; gap: 2px; padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+.blk-head b { font-size: var(--t4); font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+.blk-head span { font-size: var(--t8); color: var(--grey-500); }
+.blk-note { margin: 0 0 14px; font-size: var(--t8); color: var(--grey-500); }
+.acc .amt small, .acc-static .amt small, .acc .amt small.up, .acc .amt small.down, .acc-static .amt small.up { color: var(--grey-500); font-weight: 500; }
+.recon .amt { color: var(--text); }
+.nums b { color: var(--text); }
+.out2-amt { color: var(--text); }
+.mchip small.down { color: var(--grey-500); }

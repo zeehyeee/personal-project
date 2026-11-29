@@ -27,8 +27,8 @@ export function numbers(f) {
   const row = (name, text, cls = '') => `<li><span class="n">${name}</span><b class="${cls}">${text}</b></li>`;
   return `<ul class="nums">
     ${row('모은 돈', won(f.deposit))}
-    ${row('투자 수익', f.profit ? signed(f.profit) : '0', f.profit > 0 ? 'up' : f.profit < 0 ? 'down' : '')}
-    ${row('쓴 돈', f.spent ? `−${won(f.spent)}` : '0', f.spent ? 'down' : '')}
+    ${row('투자 수익', f.profit ? signed(f.profit) : '0')}
+    ${row('쓴 돈', f.spent ? `−${won(f.spent)}` : '0')}
   </ul>`;
 }
 
@@ -53,6 +53,6 @@ export function outsCard(state, f) {
       ${saveState(state, f, key, true)}
     </li>`;
   }).join('');
-  return `<div class="grp-head"><b>쓴 돈</b><span class="muted">이번 달 꺼낸 돈과 사유</span><span class="grp-sum down">−${won(f.spent)}</span></div>
-    <section class="card list-card"><ul class="outs2">${items}</ul></section>`;
+  return `<div class="grp-head"><b>쓴 돈</b></div>
+    <section class="card list-card">${outs.length > 1 ? `<div class="blk-head"><b>−${won(f.spent)}</b><span>이번 달 꺼낸 돈 ${outs.length}건</span></div>` : ''}<ul class="outs2">${items}</ul></section>`;
 }

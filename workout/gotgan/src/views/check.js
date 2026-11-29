@@ -22,8 +22,8 @@ function investCard(c) {
       <div class="bar" style="background:var(--grey-100)"><i style="width:${Math.min(100, r.share)}%;background:${COLOR[r.cat]}"></i>${r.target != null ? `<em class="target" style="left:${r.target}%"></em>` : ''}</div>
     </li>`).join('');
   const accs = c.accounts.filter((a) => a.principal !== a.bal);
-  return `<div class="grp-head"><b>투자</b><span class="muted">주식·현금·연금 안에서 (집 제외)</span></div>
-    <section class="card">
+  return `<div class="grp-head"><b>투자</b></div>
+    <section class="card"><p class="blk-note">주식·현금·연금 안에서의 비율 (집 제외)</p>
       <ul class="ratios">${ratios}</ul>
       ${c.hasTargets ? '' : '<p class="muted" style="margin-top:10px">시트 Settings에 목표 비율을 넣으면 목표와 비교해요</p>'}
       ${accs.length ? `<p class="grp" style="margin-top:18px">원금 대비 수익률</p><ul class="rows">${accs.map((a) => `<li><span class="dot" style="background:${COLOR[a.cat]}"></span>
@@ -39,7 +39,7 @@ function safetyCard(state, f) {
   const em = emergency(f, settings);
   const lims = limits(months, f.year, settings, state.k);
   if (!em && !lims.length) return '';
-  return `<div class="grp-head"><b>안전망</b><span class="muted">비상금 · 절세 한도</span></div>
+  return `<div class="grp-head"><b>안전망</b></div>
     <section class="card">
       ${em ? `<div class="card-head"><span class="label">비상금</span><span>${won(em.bal)}</span></div>
         ${em.months != null ? `<div class="big">${em.months.toFixed(1)}<span class="big-unit">개월치</span></div>
@@ -62,8 +62,8 @@ export function renderCheck(state) {
     ${todoCard(state)}
     ${investCard(c)}
     ${safetyCard(state, c.f)}
-    <div class="grp-head"><b>AI와 상의하기</b><span class="muted">순자산·목표·이번 달·투자·비상금을 한 번에</span></div>
-    <section class="card">
+    <div class="grp-head"><b>AI와 상의하기</b></div>
+    <section class="card"><p class="blk-note">순자산·목표·이번 달·투자·비상금을 한 번에 복사해요</p>
       <button class="more primary" style="margin-top:0" data-action="copy-summary">요약 복사하기</button>
       <details class="peek"><summary>복사될 내용 보기</summary><pre>${esc(fullSummary(state.model, state.k))}</pre></details>
     </section>

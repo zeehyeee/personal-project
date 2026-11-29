@@ -26,25 +26,31 @@ function accountRow(state, a, f) {
   const rows = [
     line(a.prevBal == null ? '지난달 잔액 (새 계좌)' : '지난달 잔액', won(prev)),
     a.dep ? line('넣은 돈', `+${won(a.dep)}`) : '',
-    a.spent ? line('쓴 돈', `−${won(a.spent)}`, 'down') : '',
+    a.spent ? line('쓴 돈', `−${won(a.spent)}`) : '',
     a.move ? line('옮긴 돈', signed(a.move)) : '',
-    other ? line(a.cat === 'save' ? '이자·기타' : '투자 수익', signed(other), other > 0 ? 'up' : 'down') : '',
+    other ? line(a.cat === 'save' ? '이자·기타' : '투자 수익', signed(other)) : '',
   ].join('');
+  // 이름과 겹치는 종류(주식 → 주식)나 블록 설명과 겹치는 말은 빼고, 수익률은 있을 때만
+  const kind = a.color || accName(a).includes(CAT_NAME[a.cat]) ? '' : CAT_NAME[a.cat];
+  const sub = [kind, ret != null ? `수익률 ${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(1)}%` : ''].filter(Boolean).join(' · ');
   return `<details class="acc">
     <summary><span class="dot" style="background:${a.color || CAT_COLOR[a.cat]}"></span>
-      <span class="name">${esc(accName(a))}${whoTag(a.who)}<small>${a.color ? '쓰려고 모으는 돈' : CAT_NAME[a.cat]}${ret != null ? ` · 수익률 <span class="${ret >= 0 ? 'up' : 'down'}">${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(1)}%</span>` : ''}</small></span>
-      <span class="amt">${won(a.bal)}${a.delta ? `<small class="${a.delta > 0 ? 'up' : 'down'}">${signed(a.delta)}</small>` : ''}</span></summary>
+      <span class="name">${esc(accName(a))}${whoTag(a.who)}${sub ? `<small>${sub}</small>` : ''}</span>
+      <span class="amt">${won(a.bal)}${a.delta ? `<small>${signed(a.delta)}</small>` : ''}</span></summary>
     <div class="acc-body">${chart}
       <ul class="rows recon">${rows}</ul></div></details>`;
 }
+
+// 카드 안 맨 위: 합계(왼쪽, 크게) + 설명 한 줄. 블록 위에는 이름만 둔다
+export const blockHead = (sum, desc) => `<div class="blk-head"><b>${sum}</b><span>${desc}</span></div>`;
 
 function group(state, f, g, title, desc) {
   const list = f.accounts.filter((a) => a.group === g).sort((a, b) => ORDER.indexOf(a.cat) - ORDER.indexOf(b.cat) || b.bal - a.bal);
   if (!list.length) return '';
   const sum = list.reduce((s, a) => s + a.bal, 0);
   const em = g === 'liquid' ? emergency(f, state.model.settings) : null;
-  return `<div class="grp-head"><b>${title}</b><span class="muted">${desc}</span><span class="grp-sum">${won(sum)}</span></div>
-    <section class="card list-card">${list.map((a) => accountRow(state, a, f)).join('')}
+  return `<div class="grp-head"><b>${title}</b></div>
+    <section class="card list-card">${blockHead(won(sum), `${desc} · ${list.length}개`)}${list.map((a) => accountRow(state, a, f)).join('')}
     ${em?.months != null ? `<p class="list-note">비상금은 필수 고정지출 ${won(em.fixed)} 기준 <b>${em.months.toFixed(1)}개월치</b>예요</p>` : ''}</section>`;
 }
 
@@ -97,8 +103,8 @@ export function renderItems(state) {
     ${outsCard(state, f)}
     ${group(state, f, 'liquid', '가용자산', '필요하면 꺼낼 수 있는 돈')}
     ${group(state, f, 'locked', '장기자산', '오래 묶어 두고 키우는 돈')}
-    ${f.side.length ? `<div class="grp-head"><b>그 외 저축</b><span class="tag">순자산 미포함</span><span class="muted"></span><span class="grp-sum plain">${won(f.sideBal)}</span></div>
-      <section class="card list-card">${f.side.map((a) => accountRow(state, { ...a, cat: 'save', color: 'var(--grey-400)' }, f)).join('')}</section>` : ''}
+    ${f.side.length ? `<div class="grp-head"><b>그 외 저축</b></div>
+      <section class="card list-card">${blockHead(won(f.sideBal), '쓰려고 모으는 돈 · 순자산 미포함')}${f.side.map((a) => accountRow(state, { ...a, cat: 'save', color: 'var(--grey-400)' }, f)).join('')}</section>` : ''}
 
 `;
 }
