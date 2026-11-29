@@ -4,7 +4,6 @@ import { loadAll, saveMemo, parseHouse, parseMemos, parseSettings } from './shee
 import { indexMonths, allMonths, fromYm, ym } from './flow.js';
 import { demoHouse, DEMO_MEMOS, DEMO_SETTINGS } from './demo.js';
 import { renderHome } from './views/home.js';
-import { renderTrend } from './views/trend.js';
 import { renderItems } from './views/items.js';
 import { renderCheck } from './views/check.js';
 import { renderSettings } from './views/settings.js';
@@ -15,7 +14,7 @@ import { esc } from './fmt.js';
 const URL_KEY = 'gotgan2:url';
 const OLD_KEY = 'gotgan2:old';
 const CACHE_KEY = 'gotgan2:cache';
-const TABS = [['home', '홈', ICONS.home], ['items', '상세', ICONS.assets], ['trend', '추이', ICONS.trend], ['check', '점검', ICONS.check]];
+const TABS = [['home', '홈', ICONS.home], ['items', '상세', ICONS.assets], ['check', '점검', ICONS.check]];
 const root = document.getElementById('app');
 
 const store = {
@@ -45,13 +44,13 @@ const state = {
   sync: { loading: false, loadedAt: null, error: null },
 };
 
-// 주소(#) = 화면. 탭: #items(상세, #month/2026-11 로 그 달) · #trend · #check / 한 단계 아래: #settings
+// 주소(#) = 화면. 탭: #items(상세, #month/2026-11 로 그 달) · #check / 한 단계 아래: #settings
 function route() {
   const [name, arg] = location.hash.slice(1).split('/');
   const k = arg ? (([y, m]) => (y && m ? ym(y, m) : null))(arg.split('-').map(Number)) : null;
   if (name === 'month') return { name: 'items', sub: false, k };
   if (name === 'settings') return { name, sub: true };
-  return { name: ['trend', 'items', 'check'].includes(name) ? name : 'home', sub: false };
+  return { name: ['items', 'check'].includes(name) ? name : 'home', sub: false };
 }
 const monthHash = (k, page = 'month') => { const { year, month } = fromYm(k); return `#${page}/${year}-${month}`; };
 let depth = 0; // 앱 안에서 들어간 깊이 (뒤로 가기를 history.back 으로 할지)
@@ -103,7 +102,6 @@ function render() {
     const msg = state.sync.error ? `시트를 못 불러왔어요<br><small>${esc(state.sync.error)}</small>` : state.model ? '시트에 아직 기록이 없어요' : '곳간 여는 중…';
     body = `<div class="boot"><span class="boot-pet">🐿️</span><span>${msg}</span>${state.sync.error ? '<button class="chip" data-action="settings">주소 확인</button>' : ''}</div>`;
   }
-  else if (r.name === 'trend') body = renderTrend(state);
   else if (r.name === 'items') body = renderItems(state);
   else if (r.name === 'check') body = renderCheck(state);
   else body = renderHome(state);

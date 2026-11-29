@@ -1,10 +1,11 @@
 // 홈 = 한 해의 내용. 달 내용(돌아보기·리포트)은 상세 탭에
-// ① 순자산 ② 올해 총 모은 돈(목표 진행) ③ 펼치기: 2030년 목표 · 대출
+// ① 순자산 ② 올해 총 모은 돈(목표 진행) ③ 펼치기: 연간 추이 · 장기 목표 · 지금 자산 · 대출
 import { monthFlow, allMonths } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
 import { won, signed, pct, esc } from '../fmt.js';
 import { ICONS, fold } from '../ui.js';
 import { donut } from '../chart.js';
+import { trendFold } from './trend.js';
 import { CAT_COLOR, CAT_NAME } from '../flow.js';
 
 function inputCheck(f) {
@@ -126,5 +127,5 @@ export function renderHome(state) {
   const f = monthFlow(state.model.months, latest);
   const p = yearPace(state.model.months, f.year, state.model.settings, latest);
   // 보는 카드 → 펼치기 → 이동하기 순서 (섞이지 않게)
-  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${longCard(state, f)}${assetsFold(state, f)}${loanCard(state, f)}`;
+  return `${inputCheck(f)}${worthCard(state, f, p)}${yearCard(state, f, p)}${trendFold(state)}${longCard(state, f)}${assetsFold(state, f)}${loanCard(state, f)}`;
 }
