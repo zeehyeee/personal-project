@@ -1,9 +1,9 @@
 // 홈 = 한 해의 내용. 달 내용(돌아보기·리포트)은 상세 탭에
 // ① 순자산 ② 올해 총 모은 돈(목표 진행) ③ 펼치기: 장기 목표 트래킹(연간 추이) · 지금 자산 · 대출
-import { monthFlow, allMonths } from '../flow.js';
+import { monthFlow, allMonths, reasonOf } from '../flow.js';
 import { yearPace, paceText, longPace } from '../insights.js';
 import { won, signed, pct, esc, bigWon } from '../fmt.js';
-import { ICONS, fold, acorn } from '../ui.js';
+import { ICONS, fold, acorn, accName, whoTag } from '../ui.js';
 import { donut } from '../chart.js';
 import { goalFold } from './trend.js';
 import { CAT_COLOR, CAT_NAME } from '../flow.js';
@@ -56,7 +56,33 @@ function yearCard(state, f, p) {
   const dep = sum((x) => x.deposit);
   const spent = sum((x) => x.spent);
   const gain = sum((x) => x.profit);
-  const row = (color, name, value, vcls = '') => `<li><span class="sw" style="background:${color}"></span><span class="n">${name}</span><b class="mask ${vcls}">${value}</b></li>`;
+  // 세 줄은 누르면 펼쳐져서 어느 계좌(쓴 돈은 어느 달·사유)에서 생겼는지 보여준다. 가려져 있을 땐 펼치지 않는다
+  const masked = hidden(state, 'year');
+  const acc = new Map();
+  const outs = [];
+  for (const x of flows) {
+    for (const a of x.accounts) {
+      if (a.cat === 'loan') continue;
+      const grownA = x.hasPrev ? (a.d ?? a.saved) : a.saved;
+      const t = acc.get(a.key) || { a, dep: 0, gain: 0 };
+      t.dep += a.dep;
+      t.gain += grownA - a.dep + a.spent;
+      acc.set(a.key, t);
+      if (a.spent > 0) outs.push({ x, a });
+    }
+  }
+  const list = [...acc.values()];
+  const line = (a, v) => `<li><span class="nm">${esc(accName(a))}${whoTag(a.who)}</span><span>${v}</span></li>`;
+  const detail = {
+    dep: list.filter((t) => t.dep).sort((p, q) => q.dep - p.dep).map((t) => line(t.a, won(t.dep))),
+    gain: list.filter((t) => Math.abs(t.gain) >= 1e4).sort((p, q) => p.gain - q.gain).map((t) => line(t.a, signed(t.gain))),
+    spent: outs.sort((p, q) => q.x.k - p.x.k).map(({ x, a }) => { const why = reasonOf(state.model.memos || {}, x, a); return `<li><span class="nm">${x.month}월 ${esc(accName(a))}${why ? `<small>${esc(why)}</small>` : ''}</span><span>−${won(a.spent)}</span></li>`; }),
+  };
+  const row = (color, name, value, vcls = '', id = '') => {
+    const head = `<span class="sw" style="background:${color}"></span><span class="n">${name}</span><b class="mask ${vcls}">${value}</b>`;
+    if (masked || !detail[id]?.length) return `<li><div class="yd-row">${head}</div></li>`;
+    return `<li><details class="yd"><summary class="yd-row">${head}<span class="chev">${ICONS.down}</span></summary><ul class="yd-list">${detail[id].join('')}</ul></details></li>`;
+  };
   const done = goal && p.saved >= goal;
   const fill = goal ? Math.max(0, Math.min(100, pct(p.saved, goal))) : 0;
   return `<section class="card masker" ${veil(state, 'year')}>
@@ -65,9 +91,9 @@ function yearCard(state, f, p) {
     ${goal ? `<div class="track${done ? ' done' : ''}"><i style="width:${fill}%"><span class="runner">${acorn('full')}</span></i><span class="flag" aria-hidden="true">🏆</span></div>
       <div class="track-cap"><span class="mask">${done ? '목표를 넘었어요' : `목표까지 <b>${won(p.left)}</b>`}</span></div>` : ''}
     <ul class="glegend">
-      ${row('var(--c-save)', '모은 돈', won(dep))}
-      ${row('var(--c-stock)', '투자 수익', gain ? signed(gain) : '0', gain > 0 ? 'up' : gain < 0 ? 'down' : '')}
-      ${row('var(--down)', '쓴 돈', spent ? `−${won(spent)}` : '0', spent ? 'down' : '')}
+      ${row('var(--c-save)', '모은 돈', won(dep), '', 'dep')}
+      ${row('var(--c-stock)', '투자 수익', gain ? signed(gain) : '0', gain > 0 ? 'up' : gain < 0 ? 'down' : '', 'gain')}
+      ${row('var(--down)', '쓴 돈', spent ? `−${won(spent)}` : '0', spent ? 'down' : '', 'spent')}
     </ul>
     ${goal ? `<p class="say-box"><span class="mask">${paceText(p)}</span></p>` : ''}
   </section>`;

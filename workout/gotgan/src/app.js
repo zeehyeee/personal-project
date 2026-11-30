@@ -190,6 +190,7 @@ root.addEventListener('click', (e) => {
     return;
   }
   if (col) { go(monthHash(Number(col.dataset.k))); return; }
+  if (e.target.closest('.yd')) return; // 홈 올해 카드의 펼치기: 카드 가리기와 따로
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const a = el.dataset.action;

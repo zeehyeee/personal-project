@@ -697,3 +697,16 @@ div.memo-box { display: block; }
 .peek-hint { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(60,45,20,.07); font-size: 11px !important; font-weight: 600; color: var(--grey-600) !important; }
 .hero .peek-hint { background: rgba(255,255,255,.7); }
 .masker[data-masked] .track { filter: blur(3px); opacity: .45; }
+
+/* 홈 올해 카드: 모은 돈·투자 수익·쓴 돈 펼치기 */
+.glegend li { display: block; padding: 0; }
+.yd-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; list-style: none; cursor: pointer; }
+.yd-row::-webkit-details-marker { display: none; }
+div.yd-row { cursor: inherit; }
+.yd-row .chev { flex: none; color: var(--grey-400); transition: transform .2s; display: grid; }
+.yd[open] .yd-row .chev { transform: rotate(180deg); }
+.yd-list { list-style: none; margin: 0 0 8px 22px; padding: 6px 12px; border-radius: 12px; background: var(--grey-50); }
+.yd-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: var(--t7); color: var(--grey-700); }
+.yd-list li + li { border-top: 1px solid var(--grey-100); }
+.yd-list .nm small { display: block; font-size: var(--t8); color: var(--grey-500); }
+.yd-list li > span:last-child { font-weight: 700; color: var(--text); white-space: nowrap; }
