@@ -23,19 +23,24 @@ function petLine(f) {
 }
 
 // 순자산 = 히어로: 곳간 색 바탕 + 다람쥐. 라벨 · 큰 숫자 · 지난달 대비 · 가용/장기
+// 밖에서 볼 때 숫자 가리기: 카드를 한 번 누르면 보이고, 다시 누르거나 앱을 떠나면 다시 가린다
+const hidden = (state, id) => !state.reveal?.[id];
+const peek = (state, id) => (hidden(state, id) ? '<span class="peek-hint">눌러서 보기</span>' : '');
+const veil = (state, id) => `data-action="reveal" data-card="${id}"${hidden(state, id) ? ' data-masked' : ''}`;
+
 function worthCard(state, f) {
-  return `<section class="card hero">
+  return `<section class="card hero masker" ${veil(state, 'worth')}>
     <div class="hero-top">
       <div class="hero-main">
-        <div class="eyebrow">순자산 <span>${f.month}월 기준</span></div>
-        <div class="big">${bigWon(won(f.netWorth))}</div>
-        ${f.netChange != null ? `<span class="chg ${f.netChange >= 0 ? 'up' : 'down'}">${f.netChange >= 0 ? '▲' : '▼'} 지난달보다 ${won(Math.abs(f.netChange))}</span>` : '<span class="chg">기록 첫 달</span>'}
+        <div class="eyebrow">순자산 <span>${f.month}월 기준</span>${peek(state, 'worth')}</div>
+        <div class="big mask">${bigWon(won(f.netWorth))}</div>
+        ${f.netChange != null ? `<span class="chg mask ${f.netChange >= 0 ? 'up' : 'down'}">${f.netChange >= 0 ? '▲' : '▼'} 지난달보다 ${won(Math.abs(f.netChange))}</span>` : '<span class="chg">기록 첫 달</span>'}
       </div>
       <div class="pet"><span class="bubble">${petLine(f)}</span><span class="pet-face" aria-hidden="true">🐿️</span></div>
     </div>
     <div class="pair">
-      <div><span>가용 자산</span><b>${won(f.liquid.bal)}</b></div>
-      <div><span>장기 자산</span><b>${won(f.locked.bal)}</b></div>
+      <div><span>가용 자산</span><b class="mask">${won(f.liquid.bal)}</b></div>
+      <div><span>장기 자산</span><b class="mask">${won(f.locked.bal)}</b></div>
     </div>
   </section>`;
 }
@@ -51,20 +56,20 @@ function yearCard(state, f, p) {
   const dep = sum((x) => x.deposit);
   const spent = sum((x) => x.spent);
   const gain = sum((x) => x.profit);
-  const row = (color, name, value, vcls = '') => `<li><span class="sw" style="background:${color}"></span><span class="n">${name}</span><b class="${vcls}">${value}</b></li>`;
+  const row = (color, name, value, vcls = '') => `<li><span class="sw" style="background:${color}"></span><span class="n">${name}</span><b class="mask ${vcls}">${value}</b></li>`;
   const done = goal && p.saved >= goal;
   const fill = goal ? Math.max(0, Math.min(100, pct(p.saved, goal))) : 0;
-  return `<section class="card">
-    <div class="eyebrow">${f.year}년 총 모은 돈${goal ? ` <span>목표 ${won(goal)}</span>` : ''}</div>
-    <div class="big">${bigWon(won(p.saved))}${goal ? `<span class="big-pct">${pct(p.saved, goal)}%</span>` : ''}</div>
+  return `<section class="card masker" ${veil(state, 'year')}>
+    <div class="eyebrow">${f.year}년 총 모은 돈${goal && !hidden(state, 'year') ? ` <span>목표 ${won(goal)}</span>` : ''}${peek(state, 'year')}</div>
+    <div class="big"><span class="mask">${bigWon(won(p.saved))}</span>${goal ? `<span class="big-pct mask">${pct(p.saved, goal)}%</span>` : ''}</div>
     ${goal ? `<div class="track${done ? ' done' : ''}"><i style="width:${fill}%"><span class="runner">${acorn('full')}</span></i><span class="flag" aria-hidden="true">🏆</span></div>
-      <div class="track-cap"><span>${done ? '목표를 넘었어요' : `목표까지 <b>${won(p.left)}</b>`}</span></div>` : ''}
+      <div class="track-cap"><span class="mask">${done ? '목표를 넘었어요' : `목표까지 <b>${won(p.left)}</b>`}</span></div>` : ''}
     <ul class="glegend">
       ${row('var(--c-save)', '모은 돈', won(dep))}
       ${row('var(--c-stock)', '투자 수익', gain ? signed(gain) : '0', gain > 0 ? 'up' : gain < 0 ? 'down' : '')}
       ${row('var(--down)', '쓴 돈', spent ? `−${won(spent)}` : '0', spent ? 'down' : '')}
     </ul>
-    ${goal ? `<p class="say-box">${paceText(p)}</p>` : ''}
+    ${goal ? `<p class="say-box"><span class="mask">${paceText(p)}</span></p>` : ''}
   </section>`;
 }
 

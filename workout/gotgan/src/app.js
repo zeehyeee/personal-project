@@ -39,6 +39,7 @@ const state = {
   model: null,
   k: null, // 고른 달 (달력·상세·리포트·자산이 함께 쓴다)
   trendRange: '1y',
+  reveal: {}, // 홈 카드 숫자 보이기 (기본은 가림)
   whatIf: { inc: 0, r: 0, bonus: null, own: { inc: false, r: false }, text: { inc: '', r: '' } }, // 만약에 계산기 (점검 탭)
   editing: null,
   saving: {},
@@ -212,6 +213,7 @@ root.addEventListener('click', (e) => {
   } else if (a === 'settings') go('#settings');
   else if (a === 'range') { state.trendRange = el.dataset.range; render(); }
   else if (a === 'asset-view') { state.assetView = el.dataset.view; render(); }
+  else if (a === 'reveal') { state.reveal[el.dataset.card] = !state.reveal[el.dataset.card]; render(); }
   else if (a === 'wi') { const w = state.whatIf; w.own[el.dataset.key] = false; w[el.dataset.key] = Number(el.dataset.v); render(); }
   else if (a === 'wi-own') { state.whatIf.own[el.dataset.key] = true; render(); root.querySelector(`[data-wi="${el.dataset.key}"]`)?.focus(); }
   else if (a === 'copy-summary') copy(fullSummary(state.model, state.k), '요약을 복사했어요. 코칭 대화에 붙여넣어 보세요');
@@ -269,6 +271,8 @@ root.addEventListener('submit', (e) => {
 
 addEventListener('hashchange', () => { state.editing = null; render(); });
 document.addEventListener('visibilitychange', () => {
+  // 앱을 떠나면 홈 숫자를 다시 가린다
+  if (document.visibilityState === 'hidden') { state.reveal = {}; render(); }
   if (document.visibilityState === 'visible' && state.url && !state.editing && !state.sync.loading) reload();
 });
 

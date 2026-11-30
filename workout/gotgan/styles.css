@@ -689,3 +689,11 @@ div.memo-box { display: block; }
 .wi-res .d.up { color: var(--up); } .wi-res .d.down { color: var(--down); } .wi-res .d.same { color: var(--grey-500); }
 .wi-chart { margin: 14px -4px 0; }
 .wi-note { margin: 10px 2px 0; font-size: var(--t8); color: var(--grey-500); line-height: 1.5; }
+
+/* 홈 숫자 가리기: 카드를 누르면 보인다 */
+.masker { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.masker[data-masked] .mask { filter: blur(9px); opacity: .55; }
+.masker .mask { transition: filter .2s ease, opacity .2s ease; }
+.peek-hint { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(60,45,20,.07); font-size: 11px !important; font-weight: 600; color: var(--grey-600) !important; }
+.hero .peek-hint { background: rgba(255,255,255,.7); }
+.masker[data-masked] .track { filter: blur(3px); opacity: .45; }
