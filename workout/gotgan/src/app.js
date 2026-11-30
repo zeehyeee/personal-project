@@ -5,7 +5,7 @@ import { indexMonths, allMonths, fromYm, ym } from './flow.js';
 import { demoHouse, DEMO_MEMOS, DEMO_SETTINGS } from './demo.js';
 import { renderHome } from './views/home.js';
 import { renderItems } from './views/items.js';
-import { renderCheck } from './views/check.js';
+import { renderCheck, whatIfResult } from './views/check.js';
 import { renderSettings } from './views/settings.js';
 import { fullSummary } from './insights.js';
 import { ICONS, setWhoOrder } from './ui.js';
@@ -39,6 +39,7 @@ const state = {
   model: null,
   k: null, // 고른 달 (달력·상세·리포트·자산이 함께 쓴다)
   trendRange: '1y',
+  whatIf: { inc: 0, r: 0, bonus: null, own: { inc: false, r: false }, text: { inc: '', r: '' } }, // 만약에 계산기 (점검 탭)
   editing: null,
   saving: {},
   sync: { loading: false, loadedAt: null, error: null },
@@ -211,6 +212,8 @@ root.addEventListener('click', (e) => {
   } else if (a === 'settings') go('#settings');
   else if (a === 'range') { state.trendRange = el.dataset.range; render(); }
   else if (a === 'asset-view') { state.assetView = el.dataset.view; render(); }
+  else if (a === 'wi') { const w = state.whatIf; w.own[el.dataset.key] = false; w[el.dataset.key] = Number(el.dataset.v); render(); }
+  else if (a === 'wi-own') { state.whatIf.own[el.dataset.key] = true; render(); root.querySelector(`[data-wi="${el.dataset.key}"]`)?.focus(); }
   else if (a === 'copy-summary') copy(fullSummary(state.model, state.k), '요약을 복사했어요. 코칭 대화에 붙여넣어 보세요');
   else if (a === 'edit') {
     state.editing = el.dataset.key;
@@ -230,6 +233,17 @@ root.addEventListener('click', (e) => {
     setData(demoData());
     render();
   }
+});
+
+// 만약에 직접 입력: 결과만 다시 그려 입력 칸의 포커스를 지킨다
+root.addEventListener('input', (e) => {
+  const key = e.target.dataset?.wi;
+  if (!key) return;
+  const n = parseFloat(e.target.value.replace(/[^0-9.\-]/g, '')) || 0;
+  state.whatIf.text[key] = e.target.value;
+  state.whatIf[key] = key === 'inc' ? n * 1e4 : n / 100;
+  const out = root.querySelector('#wi-out');
+  if (out) out.innerHTML = whatIfResult(state);
 });
 
 root.addEventListener('submit', (e) => {

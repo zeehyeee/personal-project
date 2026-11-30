@@ -668,3 +668,24 @@ div.memo-box { display: block; }
 .fold > summary h2 .fe { margin-right: 0.55em; }
 .chart .tip.on { display: inline; }
 .chart .tipbar { cursor: pointer; }
+
+/* 점검: 만약에 계산기 */
+.wi-q { margin: 14px 0 6px; font-size: var(--t7); font-weight: 600; color: var(--grey-700); }
+.wi-q span { font-weight: 500; color: var(--grey-500); }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { height: 34px; padding: 0 12px; border-radius: 999px; background: var(--grey-100); font-size: var(--t7); font-weight: 600; color: var(--grey-700); border: 1.5px solid transparent; }
+.pill[aria-pressed="true"] { background: var(--primary-50); border-color: rgba(212,96,26,.45); color: var(--primary); }
+.own { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.own input { width: 96px; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--grey-100); font-size: 16px; font-weight: 700; text-align: right; outline: none; }
+.own input:focus { box-shadow: inset 0 0 0 2px var(--primary); background: #fff; }
+.own span { font-size: var(--t7); color: var(--grey-600); }
+.wi-res { margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--grey-50); }
+.wi-res .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wi-res .k { font-size: var(--t8); font-weight: 600; color: var(--grey-500); }
+.wi-res .v { margin-top: 2px; font-size: 26px; font-weight: 800; letter-spacing: -0.8px; }
+.wi-res .v .u { font-size: 16px; margin-left: 1px; }
+.wi-res .v.date { font-size: 21px; line-height: 1.5; white-space: nowrap; }
+.wi-res .d { margin-top: 4px; font-size: var(--t8); font-weight: 700; }
+.wi-res .d.up { color: var(--up); } .wi-res .d.down { color: var(--down); } .wi-res .d.same { color: var(--grey-500); }
+.wi-chart { margin: 14px -4px 0; }
+.wi-note { margin: 10px 2px 0; font-size: var(--t8); color: var(--grey-500); line-height: 1.5; }

@@ -83,13 +83,13 @@ export function longPace(months, settings, k) {
   const bonus = settings.bonusYear && settings.bonusMonth ? settings.bonusYear : 0;
   const isBonus = (x) => bonus && fromYm(x).month === settings.bonusMonth;
   // 달마다 순자산 경로 (r = 연 수익률). path[0] = 지금
-  const path = (r, n) => {
+  const path = (r, n, { inc = 0, bonusAmt = bonus } = {}) => {
     const m = (1 + r) ** (1 / 12) - 1;
     let inv = now.netWorth - houseNow - cashNow;
     let house = houseNow;
     const out = [now.netWorth];
     for (let i = 1; i <= n; i++) {
-      inv = inv * (1 + m) + (avg - houseAvg) + (isBonus(k + i) ? bonus : 0);
+      inv = inv * (1 + m) + (avg - houseAvg) + inc + (isBonus(k + i) ? bonusAmt : 0);
       house += houseAvg;
       out.push(inv + house + cashNow);
     }
@@ -104,6 +104,9 @@ export function longPace(months, settings, k) {
     need: monthsLeft ? Math.max(0, left - bonusLeft) / monthsLeft : null,
     fin: now.netWorth - houseNow, houseAvg,
   };
+  // 만약에 계산기: 월 저축을 inc 더하고, 연 수익률 r, 성과급 중 bonusAmt 를 저축하면
+  out.project = ({ inc = 0, r = 0, bonusAmt = bonus } = {}, n = monthsLeft + 240) => path(r, n, { inc, bonusAmt });
+  out.k = k;
   if (!left || !monthsLeft || flat[monthsLeft] >= goal) out.rate = flat[monthsLeft] >= goal ? 0 : null;
   else {
     let lo = 0;
