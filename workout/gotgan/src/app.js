@@ -235,6 +235,10 @@ root.addEventListener('click', (e) => {
   } else if (a === 'settings') go('#settings');
   else if (a === 'range') { state.trendRange = el.dataset.range; render(); }
   else if (a === 'asset-view') { state.assetView = el.dataset.view; render(); }
+  else if (a === 'paste-url') {
+    navigator.clipboard?.readText?.().then((t) => { if (!connect(t)) toast('복사한 내용에 시트 주소가 없어요'); })
+      .catch(() => toast('붙여넣기가 막혀 있어요. 아래 칸에 길게 눌러 붙여넣어 주세요'));
+  }
   else if (a === 'reveal') { state.reveal[el.dataset.card] = !state.reveal[el.dataset.card]; render(); }
   else if (a === 'wi') { const w = state.whatIf; w.own[el.dataset.key] = false; w[el.dataset.key] = Number(el.dataset.v); render(); }
   else if (a === 'wi-own') { state.whatIf.own[el.dataset.key] = true; render(); root.querySelector(`[data-wi="${el.dataset.key}"]`)?.focus(); }
@@ -270,17 +274,32 @@ root.addEventListener('input', (e) => {
   if (out) out.innerHTML = whatIfResult(state);
 });
 
+// 연결: 웹 앱 주소 그대로, 또는 공유받은 연결 링크(…/gotgan/#wh=…&old=…)에서 꺼낸다.
+// 홈 화면 앱은 사파리와 저장 공간이 따로라, 그 앱 안에서 한 번 붙여넣어야 한다
+function connect(text) {
+  let url = String(text || '').trim();
+  let old = '';
+  const hash = url.indexOf('#');
+  if (/[#&?]wh=/.test(url)) {
+    const params = new URLSearchParams(url.slice(hash >= 0 ? hash + 1 : url.indexOf('?') + 1));
+    url = params.get('wh') || '';
+    old = params.get('old') || '';
+  }
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return false;
+  state.url = url;
+  store.set(URL_KEY, url);
+  if (old) { state.oldUrl = old; store.set(OLD_KEY, old); }
+  state.model = null;
+  go('#', { replace: true });
+  reload();
+  return true;
+}
+
 root.addEventListener('submit', (e) => {
   e.preventDefault();
   const form = e.target;
   if (form.id === 'url-form') {
-    const url = form.url.value.trim();
-    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { alert('구글 Apps Script 웹 앱 주소(https://script.google.com/…/exec)를 넣어 주세요'); return; }
-    state.url = url;
-    store.set(URL_KEY, url);
-    state.model = null;
-    go('#', { replace: true });
-    reload();
+    if (!connect(form.url.value)) alert('구글 Apps Script 웹 앱 주소(https://script.google.com/…/exec)나 연결 링크(…#wh=…)를 넣어 주세요');
     return;
   }
   if (form.dataset.memo) {

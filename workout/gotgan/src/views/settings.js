@@ -22,7 +22,8 @@ export function renderSettings(state) {
   return `
     <section class="card"><h2>구글 시트 연결</h2>
       <p class="muted" style="margin:4px 0 14px">기존 곳간과 같은 시트(Apps Script 웹 앱)를 읽어요. 시트 구조는 바꾸지 않고, 꺼내 쓴 돈 사유와 한 줄 메모만 Memos 탭에 저장해요.</p>
-      <form id="url-form" class="field"><label for="sheet-url">웹 앱 주소</label>
+      ${state.url ? '' : '<button class="more primary" style="margin:0 0 14px" data-action="paste-url">📋 복사한 연결 링크로 연결하기</button><p class="muted" style="margin:-6px 0 14px">홈 화면에 추가한 앱은 사파리와 따로 저장돼서, 앱 안에서 한 번 연결해야 해요. 연결 링크(…#wh=…)를 복사한 뒤 눌러 주세요</p>'}
+      <form id="url-form" class="field"><label for="sheet-url">웹 앱 주소 또는 연결 링크</label>
         <div class="input-row"><input id="sheet-url" name="url" value="${esc(state.url)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off">
         <button class="btn">${state.url ? '저장' : '연결'}</button></div></form>
       <p class="save-state full ${s.error ? 'err' : s.loadedAt ? 'ok' : ''}">${s.error ? `불러오기 실패: ${esc(s.error)}` : s.loadedAt ? `시트에서 불러옴 ${s.loadedAt}` : state.url ? '' : '연결 전이라 예시 데이터를 보여주고 있어요'}</p>
