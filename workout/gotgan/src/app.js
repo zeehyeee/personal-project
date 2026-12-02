@@ -1,6 +1,6 @@
 // 바다네 곳간 v2: 하단 탭(곳간·리포트·추이·자산) + 한 단계 아래 화면(그 달 상세·설정). 체육관과 같은 구조.
 // 휴대폰에 마지막으로 불러온 데이터를 저장해 두고 바로 그린 뒤, 뒤에서 시트를 다시 읽는다.
-import { loadAll, saveMemo, parseHouse, parseMemos, parseSettings } from './sheet.js';
+import { loadAll, saveMemo, saveSpotDesc, parseHouse, parseMemos, parseSettings } from './sheet.js';
 import { indexMonths, allMonths, fromYm, ym } from './flow.js';
 import { demoHouse, DEMO_MEMOS, DEMO_SETTINGS } from './demo.js';
 import { renderHome } from './views/home.js';
@@ -143,10 +143,31 @@ async function writeMemo(id, value) {
   const bar = id.indexOf('|');
   const [year, month] = id.slice(0, bar).split('-').map(Number);
   const key = id.slice(bar + 1);
+  const hadMemo = !!state.data?.memos?.[id]; // 시트 Memos 탭에 이미 있던 것 (화면용으로 바꾸기 전)
   if (value) state.model.memos[id] = value; else delete state.model.memos[id];
   if (!state.url) { render(); toast('예시 데이터라 이 화면에서만 바뀌어요'); return; }
   state.saving[id] = { status: 'saving', value };
   render();
+  // 쓴 돈 사유(out:세부)는 시트 '스팟 설명' 칸에 쓴다. 그 칸이 보이게 Memos 탭의 옛 사유는 지운다.
+  // 스크립트가 아직 setSpotDesc 를 모르면(예전 배포) Memos 탭에 저장한다
+  if (key.startsWith('out:')) {
+    const sub = key.slice(4);
+    const acc = state.model.months.get(ym(year, month)) ? [...state.model.months.get(ym(year, month)).values()].find((a) => a.sub === sub) : null;
+    if (acc) {
+      try {
+        const entries = await saveSpotDesc(state.url, { year, month, subcat: sub, who: acc.who, desc: value });
+        const memos = hadMemo ? await saveMemo(state.url, { year, month, key, memo: '' }) : { ...state.data.memos };
+        delete memos[id];
+        state.data = { ...state.data, entries, memos };
+        setData(state.data, { keep: true });
+        store.set(CACHE_KEY, JSON.stringify({ url: state.url, data: state.data, loadedAt: state.sync.loadedAt }));
+        state.saving[id] = { status: 'ok', value };
+        setTimeout(() => { if (state.saving[id]?.status === 'ok') { delete state.saving[id]; render(); } }, 3000);
+        render();
+        return;
+      } catch { /* 아래 Memos 저장으로 */ }
+    }
+  }
   try {
     const memos = await saveMemo(state.url, { year, month, key, memo: value });
     state.model.memos = memos;

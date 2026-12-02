@@ -18,7 +18,8 @@
 - 실제 시트 확인이 필요하면 환경 네트워크에 `script.google.com`, `script.googleusercontent.com` 허용(사용자가 이미 허용함). 읽은 데이터는 스크래치패드에만, 저장소에 넣지 않는다
 
 ## 코드 지도
-- `src/sheet.js` 시트 읽기(House·Memos·LoanRates·Settings), 행 파싱, 날짜(UTC→로컬), 메모 저장(기존 Apps Script `saveMemo`, 저장 뒤 다시 읽어 확인)
+- `src/sheet.js` 시트 읽기(House·Memos·LoanRates·Settings), 행 파싱, 날짜(UTC→로컬), 메모 저장(Apps Script `saveMemo`), 쓴 돈 사유는 House '스팟 설명' 칸에(`setSpotDesc`, 2026-12 스크립트 수정본부터. 모르면 Memos로). 저장 뒤 다시 읽어 확인
+- Apps Script(시트에 있음, 저장소에 없음): 2026-12 수정본부터 House 탭을 머리글 이름으로 읽고 쓴다(G열 '쓴 돈' 끼워 넣은 뒤 열 위치가 바뀜)
 - `src/flow.js` 핵심 계산 `indexMonths` / `monthFlow` (계좌별·월별)
 - `src/insights.js` 올해 페이스, 장기 목표(`longPace`), 비상금, 한도, 투자 점검, 지금 손볼 것(`todos`), AI 요약(`fullSummary`)
 - `src/chart.js` SVG 차트 (`lineChart` tips=누른 점 금액, `stackBars` tips, `donut`)

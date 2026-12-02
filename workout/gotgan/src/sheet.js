@@ -141,3 +141,19 @@ export async function saveMemo(url, { year, month, key, memo }) {
   }
   throw new Error('시트에서 확인되지 않았어요');
 }
+
+// 쓴 돈 사유: House 탭 그 달·그 계좌 행의 '스팟 설명' 칸에 쓴다 (Apps Script action=setSpotDesc).
+// 응답을 못 읽는 방식이라 다시 읽어 확인한다. 확인되면 House 기록을 돌려준다
+export async function saveSpotDesc(url, { year, month, subcat, who, desc }) {
+  const p = new URLSearchParams({ action: 'setSpotDesc', year: String(year), month: String(month), subcat, who: who || 'with', desc });
+  await fetch(`${url}?${p}`, { method: 'GET', mode: 'no-cors' });
+  for (let i = 0; i < 3; i++) {
+    await new Promise((r) => setTimeout(r, 1200 + i * 800));
+    try {
+      const entries = parseHouse(await readTab(url, 'House'));
+      const rows = entries.filter((e) => e.year === year && e.month === month && e.sub === subcat && e.who === (who || 'with'));
+      if (rows.some((e) => e.desc === desc) || (!desc && rows.every((e) => !e.desc))) return entries;
+    } catch { /* 다시 시도 */ }
+  }
+  throw new Error('시트에서 확인되지 않았어요');
+}
